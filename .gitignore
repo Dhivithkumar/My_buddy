@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+out/
+dist/
+dist-electron/
+release/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+credentials*.json
+token*.json
+
+# Local databases & bulk extracts
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.parquet
+data/local/
+
+# Logs & test artifacts
+*.log
+npm-debug.log*
+coverage/
+playwright-report/
+test-results/
+
+# OS & editor files
+Thumbs.db
+Desktop.ini
+.DS_Store
