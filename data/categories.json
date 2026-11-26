@@ -1,0 +1,37 @@
+[
+  {
+    "code": "dental",
+    "name": "Dental",
+    "description": "Dental clinics, orthodontists, and oral care practices.",
+    "active": true,
+    "osmTags": ["amenity=dentist", "healthcare=dentist"]
+  },
+  {
+    "code": "restaurant",
+    "name": "Restaurant",
+    "description": "Restaurants, cafes, bakeries, and local food establishments.",
+    "active": true,
+    "osmTags": ["amenity=restaurant", "amenity=cafe", "amenity=fast_food"]
+  },
+  {
+    "code": "real-estate",
+    "name": "Real estate",
+    "description": "Property agencies, brokers, and real estate advisory offices.",
+    "active": true,
+    "osmTags": ["office=estate_agent"]
+  },
+  {
+    "code": "auto-workshop",
+    "name": "Auto workshop",
+    "description": "Automobile repair garages, service centers, and detailing workshops.",
+    "active": true,
+    "osmTags": ["shop=car_repair"]
+  },
+  {
+    "code": "textile-manufacturing",
+    "name": "Textile/manufacturing",
+    "description": "Garment factories, textile exporters, knitwear units, and apparel manufacturers.",
+    "active": true,
+    "osmTags": ["craft=tailor", "shop=clothes", "industrial=factory", "man_made=works"]
+  }
+]

@@ -1,0 +1,78 @@
+{
+  "categoryCode": "textile-manufacturing",
+  "version": 1,
+  "description": "Playbook for textile manufacturers, garment units, and exporters focusing on B2B buyer verification, capability catalogs, and RFQ capture.",
+  "signals": [
+    {
+      "code": "no_website_found",
+      "label": "No official company website found in checked sources",
+      "description": "Checked directories and domain signals did not confirm an owned factory or exporter website.",
+      "kind": "website_presence"
+    },
+    {
+      "code": "missing_capability_rfq",
+      "label": "No clear product capability summary or B2B RFQ flow",
+      "description": "Checked site lacks visible product categories, MOQ/capability overview, or direct buyer enquiry form.",
+      "kind": "conversion_gap"
+    },
+    {
+      "code": "outdated_mobile_layout",
+      "label": "Outdated presentation or non-HTTPS signals",
+      "description": "Missing HTTPS, stale copyright year, or non-responsive layout observed.",
+      "kind": "technical_hygiene"
+    }
+  ],
+  "rules": [
+    {
+      "code": "textile_buyer_presence",
+      "signalCode": "no_website_found",
+      "opportunityTitle": "Establish a verifiable B2B capability and factory profile site",
+      "problemSummary": "Domestic and international sourcing buyers researching suppliers look for an official company domain and product overview.",
+      "inferredByDefault": true,
+      "confidenceHint": "medium",
+      "serviceCode": null,
+      "angle": "buyer_verification"
+    },
+    {
+      "code": "textile_rfq_capture",
+      "signalCode": "missing_capability_rfq",
+      "opportunityTitle": "Organize fabric/garment lines and direct RFQ enquiry details",
+      "problemSummary": "Sourcing managers evaluating suppliers need clear product lines, contact details, and a direct enquiry path.",
+      "inferredByDefault": true,
+      "confidenceHint": "medium",
+      "serviceCode": null,
+      "angle": "structured_rfq_showcase"
+    },
+    {
+      "code": "textile_modern_credibility",
+      "signalCode": "outdated_mobile_layout",
+      "opportunityTitle": "Modernize HTTPS security and buyer-facing layout",
+      "problemSummary": "Outdated site cues or browser security warnings can weaken first-impression buyer confidence.",
+      "inferredByDefault": true,
+      "confidenceHint": "low",
+      "serviceCode": null,
+      "angle": "export_ready_web_hygiene"
+    }
+  ],
+  "associatedServiceCodes": [],
+  "outreachAngles": [
+    {
+      "code": "buyer_verification",
+      "title": "Buyer Verification & Capability Overview",
+      "description": "Focus on giving sourcing buyers a reliable, owned domain with clear product categories and official contact details.",
+      "openerGuidance": "Cite only checked sources and never imply buyer inquiries were lost."
+    },
+    {
+      "code": "structured_rfq_showcase",
+      "title": "Structured Capability & RFQ Flow",
+      "description": "Highlight organizing garment/textile lines and a direct RFQ enquiry contact.",
+      "openerGuidance": "Reference the specific checked page or missing enquiry section."
+    },
+    {
+      "code": "export_ready_web_hygiene",
+      "title": "HTTPS & Modern Presentation",
+      "description": "Address factual HTTPS, viewport, or stale-year signals observed on the existing domain.",
+      "openerGuidance": "Stick strictly to observed technical evidence."
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "categoryCode": "auto-workshop",
+  "version": 1,
+  "description": "Playbook for automobile repair workshops and service garages focusing on service clarity, location/hours, and quick booking.",
+  "signals": [
+    {
+      "code": "no_website_found",
+      "label": "No official workshop website found in checked sources",
+      "description": "Checked directories and domain signals did not identify an owned workshop site.",
+      "kind": "website_presence"
+    },
+    {
+      "code": "no_service_booking",
+      "label": "No service appointment or quote request flow",
+      "description": "Checked pages lack an online service slot or estimate request option.",
+      "kind": "conversion_gap"
+    },
+    {
+      "code": "outdated_mobile_layout",
+      "label": "Mobile usability or outdated site signals",
+      "description": "Missing viewport meta tag, non-HTTPS endpoint, or stale copyright year observed.",
+      "kind": "technical_hygiene"
+    }
+  ],
+  "rules": [
+    {
+      "code": "auto_workshop_presence",
+      "signalCode": "no_website_found",
+      "opportunityTitle": "Publish a clear service list, bay hours, and directions page",
+      "problemSummary": "Drivers searching nearby for specific repairs may not see what brands or services the workshop handles.",
+      "inferredByDefault": true,
+      "confidenceHint": "medium",
+      "serviceCode": null,
+      "angle": "local_driver_trust"
+    },
+    {
+      "code": "auto_workshop_booking",
+      "signalCode": "no_service_booking",
+      "opportunityTitle": "Add a quick service-slot and WhatsApp/phone estimate flow",
+      "problemSummary": "Vehicle owners comparing garages on mobile may prefer an instant callback or slot request.",
+      "inferredByDefault": true,
+      "confidenceHint": "medium",
+      "serviceCode": null,
+      "angle": "fast_service_booking"
+    },
+    {
+      "code": "auto_workshop_mobile",
+      "signalCode": "outdated_mobile_layout",
+      "opportunityTitle": "Improve mobile click-to-call and HTTPS reliability",
+      "problemSummary": "Drivers looking up a workshop on the road need fast loading and clear tap-to-call controls.",
+      "inferredByDefault": true,
+      "confidenceHint": "low",
+      "serviceCode": null,
+      "angle": "roadside_mobile_clarity"
+    }
+  ],
+  "associatedServiceCodes": [],
+  "outreachAngles": [
+    {
+      "code": "local_driver_trust",
+      "title": "Service & Location Clarity",
+      "description": "Help local vehicle owners quickly confirm specializations, timings, and location.",
+      "openerGuidance": "Mention only the checked sources and avoid assuming workshop capacity."
+    },
+    {
+      "code": "fast_service_booking",
+      "title": "Quick Slot & Estimate Requests",
+      "description": "Highlight making phone, WhatsApp, and service slot enquiries effortless.",
+      "openerGuidance": "Point directly to the checked contact page."
+    },
+    {
+      "code": "roadside_mobile_clarity",
+      "title": "Mobile Tap-to-Call Readiness",
+      "description": "Focus on clean mobile presentation and HTTPS trust.",
+      "openerGuidance": "Cite only measured HTML/HTTP observations."
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import type { SqliteDatabase } from './client';
 import migration001 from './migrations/001_initial.sql?raw';
+import migration002 from './migrations/002_phase1_catalog_campaigns.sql?raw';
 
 export interface MigrationDefinition {
   id: string;
@@ -10,6 +11,10 @@ export const MIGRATIONS: readonly MigrationDefinition[] = [
   {
     id: '001_initial',
     sql: migration001,
+  },
+  {
+    id: '002_phase1_catalog_campaigns',
+    sql: migration002,
   },
 ];
 

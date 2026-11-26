@@ -1,0 +1,78 @@
+{
+  "categoryCode": "dental",
+  "version": 1,
+  "description": "Playbook for dental clinics focusing on appointment booking clarity, mobile usability, and local patient trust signals.",
+  "signals": [
+    {
+      "code": "no_website_found",
+      "label": "No official website found in checked sources",
+      "description": "Checked directories and domain signals did not identify a confirmed clinic website.",
+      "kind": "website_presence"
+    },
+    {
+      "code": "no_booking_widget",
+      "label": "No online appointment flow detected",
+      "description": "Homepage and contact page checks did not detect an online booking or appointment request form.",
+      "kind": "conversion_gap"
+    },
+    {
+      "code": "outdated_mobile_layout",
+      "label": "Outdated or non-responsive mobile signals",
+      "description": "Missing viewport meta tag, outdated copyright year, or non-HTTPS endpoint observed.",
+      "kind": "technical_hygiene"
+    }
+  ],
+  "rules": [
+    {
+      "code": "dental_missing_site",
+      "signalCode": "no_website_found",
+      "opportunityTitle": "Establish a clear clinic presence and appointment enquiry page",
+      "problemSummary": "Prospective patients checking online may only see directory listings without clinic hours, treatments, or direct booking options.",
+      "inferredByDefault": true,
+      "confidenceHint": "medium",
+      "serviceCode": null,
+      "angle": "patient_first_impression"
+    },
+    {
+      "code": "dental_no_booking",
+      "signalCode": "no_booking_widget",
+      "opportunityTitle": "Add a straightforward online appointment request flow",
+      "problemSummary": "Patients browsing after clinic hours may prefer submitting an appointment request instead of waiting to call.",
+      "inferredByDefault": true,
+      "confidenceHint": "medium",
+      "serviceCode": null,
+      "angle": "after_hours_booking"
+    },
+    {
+      "code": "dental_mobile_refresh",
+      "signalCode": "outdated_mobile_layout",
+      "opportunityTitle": "Modernize mobile readability and HTTPS trust cues",
+      "problemSummary": "Patients searching on phones may encounter small text or browser security warnings.",
+      "inferredByDefault": true,
+      "confidenceHint": "low",
+      "serviceCode": null,
+      "angle": "mobile_patient_trust"
+    }
+  ],
+  "associatedServiceCodes": [],
+  "outreachAngles": [
+    {
+      "code": "patient_first_impression",
+      "title": "Patient First Impression",
+      "description": "Focus on helping new patients verify treatments, timings, and clinic location quickly.",
+      "openerGuidance": "Cite the observed website or directory fact directly without assuming patient volume."
+    },
+    {
+      "code": "after_hours_booking",
+      "title": "After-Hours Appointment Capture",
+      "description": "Highlight making it easy for patients to request a slot outside reception hours.",
+      "openerGuidance": "Mention the specific page checked and the missing appointment request form."
+    },
+    {
+      "code": "mobile_patient_trust",
+      "title": "Mobile & HTTPS Readiness",
+      "description": "Point to concrete observed technical hygiene items such as missing viewport or HTTPS.",
+      "openerGuidance": "Reference only measured observations and avoid subjective criticism."
+    }
+  ]
+}

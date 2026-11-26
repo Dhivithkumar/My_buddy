@@ -29,10 +29,10 @@ describe('SQLite migrations and JobRepository', () => {
     const db = openDatabase({ dbPath });
     try {
       const firstRun = runMigrations(db);
-      expect(firstRun).toEqual(['001_initial']);
+      expect(firstRun).toEqual(['001_initial', '002_phase1_catalog_campaigns']);
 
       const secondRun = runMigrations(db);
-      expect(secondRun).toEqual(['001_initial']);
+      expect(secondRun).toEqual(['001_initial', '002_phase1_catalog_campaigns']);
 
       const cacheSize = db.pragma('cache_size', { simple: true });
       expect(cacheSize).toBe(-65536);

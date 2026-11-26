@@ -4,7 +4,13 @@ import { app, BrowserWindow } from 'electron';
 import { openDatabase, type SqliteDatabase } from '../db/client';
 import { JobRepository } from '../db/job-repo';
 import { runMigrations } from '../db/migrate';
+import { CampaignRepository } from '../db/repo/campaign-repo';
+import { PlaybookRepository } from '../db/repo/playbook-repo';
+import { ServiceRepository } from '../db/repo/service-repo';
+import { SettingRepository } from '../db/repo/setting-repo';
+import { TemplateRepository } from '../db/repo/template-repo';
 import { IPC_CHANNELS } from '../shared/ipc-contract';
+import { CatalogDataLoader } from './data-loader';
 import { buildAppStatus, registerIpcHandlers, type IpcDependencies } from './ipc';
 import { createLogger } from './logger';
 import { attachWindowSecurityGuards, installSessionSecurity } from './security';
@@ -112,11 +118,30 @@ if (!gotSingleInstanceLock) {
     logger.info({ dbPath, appliedMigrations }, 'SQLite initialized and migrated');
 
     const jobRepo = new JobRepository(db);
+    const serviceRepo = new ServiceRepository(db);
+    const playbookRepo = new PlaybookRepository(db);
+    const campaignRepo = new CampaignRepository(db);
+    const templateRepo = new TemplateRepository(db);
+    const settingRepo = new SettingRepository(db);
+    const dataLoader = new CatalogDataLoader(logger);
+
+    const existingServices = serviceRepo.list();
+    const seedResult = dataLoader.loadSeedPlaybooks(existingServices);
+    if (seedResult.defaults.length > 0) {
+      playbookRepo.seedDefaultsIfMissing(seedResult.defaults);
+    }
+
     const workerEntryPath = path.join(__dirname, 'worker.js');
     workerHost = new WorkerHost(workerEntryPath, dbPath, logger, broadcastStatus);
 
     ipcDeps = {
       jobRepo,
+      serviceRepo,
+      playbookRepo,
+      campaignRepo,
+      templateRepo,
+      settingRepo,
+      dataLoader,
       workerHost,
       logger,
       dbPath,

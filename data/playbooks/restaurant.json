@@ -1,0 +1,78 @@
+{
+  "categoryCode": "restaurant",
+  "version": 1,
+  "description": "Playbook for restaurants and cafes focusing on owned menu visibility, direct table/order enquiries, and mobile speed.",
+  "signals": [
+    {
+      "code": "no_website_found",
+      "label": "No official website found in checked sources",
+      "description": "No owned website was confirmed outside third-party food or map listings.",
+      "kind": "website_presence"
+    },
+    {
+      "code": "missing_direct_contact",
+      "label": "No direct menu or reservation contact flow",
+      "description": "Site lacks clear direct phone, table booking, or catering enquiry details.",
+      "kind": "conversion_gap"
+    },
+    {
+      "code": "outdated_mobile_layout",
+      "label": "Mobile usability or outdated site signals",
+      "description": "Missing viewport meta tag, broken HTTPS, or stale copyright year observed.",
+      "kind": "technical_hygiene"
+    }
+  ],
+  "rules": [
+    {
+      "code": "restaurant_direct_presence",
+      "signalCode": "no_website_found",
+      "opportunityTitle": "Create an owned digital menu and direct enquiry page",
+      "problemSummary": "Diners looking up opening hours, location, and direct catering or table bookings rely solely on third-party listings.",
+      "inferredByDefault": true,
+      "confidenceHint": "medium",
+      "serviceCode": null,
+      "angle": "direct_diner_access"
+    },
+    {
+      "code": "restaurant_direct_booking",
+      "signalCode": "missing_direct_contact",
+      "opportunityTitle": "Clarify direct table reservation and group catering contact paths",
+      "problemSummary": "Visitors on the site may not find a fast one-tap phone, WhatsApp, or reservation action.",
+      "inferredByDefault": true,
+      "confidenceHint": "medium",
+      "serviceCode": null,
+      "angle": "direct_orders_and_tables"
+    },
+    {
+      "code": "restaurant_mobile_refresh",
+      "signalCode": "outdated_mobile_layout",
+      "opportunityTitle": "Improve mobile menu readability and security cues",
+      "problemSummary": "Diners checking menus on mobile phones may face awkward zooming or browser warnings.",
+      "inferredByDefault": true,
+      "confidenceHint": "low",
+      "serviceCode": null,
+      "angle": "mobile_menu_experience"
+    }
+  ],
+  "associatedServiceCodes": [],
+  "outreachAngles": [
+    {
+      "code": "direct_diner_access",
+      "title": "Owned Menu & Location Hub",
+      "description": "Emphasize giving diners accurate timings, menu highlights, and direct contact without third-party clutter.",
+      "openerGuidance": "State only which sources were checked and offer a concise preview."
+    },
+    {
+      "code": "direct_orders_and_tables",
+      "title": "Direct Table & Catering Enquiries",
+      "description": "Focus on reducing friction for group bookings and direct enquiries.",
+      "openerGuidance": "Reference what is currently visible on the checked page."
+    },
+    {
+      "code": "mobile_menu_experience",
+      "title": "Mobile Menu Clarity",
+      "description": "Highlight mobile-friendly layout and HTTPS basics based on observed signals.",
+      "openerGuidance": "Cite observed viewport or HTTPS findings accurately."
+    }
+  ]
+}

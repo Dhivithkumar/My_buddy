@@ -1,0 +1,78 @@
+{
+  "categoryCode": "real-estate",
+  "version": 1,
+  "description": "Playbook for real estate agencies and property consultants focusing on listing credibility, lead capture, and local authority.",
+  "signals": [
+    {
+      "code": "no_website_found",
+      "label": "No official agency website found in checked sources",
+      "description": "Checked directories and domain signals did not confirm an owned agency site.",
+      "kind": "website_presence"
+    },
+    {
+      "code": "no_enquiry_capture",
+      "label": "No structured property enquiry flow detected",
+      "description": "Checked pages do not expose a clear property callback or viewing request form.",
+      "kind": "conversion_gap"
+    },
+    {
+      "code": "outdated_mobile_layout",
+      "label": "Outdated or non-HTTPS web presence signals",
+      "description": "Missing viewport meta, non-HTTPS endpoint, or stale copyright year observed.",
+      "kind": "technical_hygiene"
+    }
+  ],
+  "rules": [
+    {
+      "code": "real_estate_agency_hub",
+      "signalCode": "no_website_found",
+      "opportunityTitle": "Build an owned agency profile and featured listings hub",
+      "problemSummary": "Buyers and property owners verifying an agency outside portal listings may not find an owned reference page.",
+      "inferredByDefault": true,
+      "confidenceHint": "medium",
+      "serviceCode": null,
+      "angle": "agency_credibility"
+    },
+    {
+      "code": "real_estate_viewing_capture",
+      "signalCode": "no_enquiry_capture",
+      "opportunityTitle": "Add a direct callback and site-visit request flow",
+      "problemSummary": "Prospective buyers researching neighborhoods may leave without submitting a viewing enquiry.",
+      "inferredByDefault": true,
+      "confidenceHint": "medium",
+      "serviceCode": null,
+      "angle": "viewing_enquiry_capture"
+    },
+    {
+      "code": "real_estate_mobile_trust",
+      "signalCode": "outdated_mobile_layout",
+      "opportunityTitle": "Upgrade mobile layout and HTTPS security indicators",
+      "problemSummary": "Clients opening property links on mobile devices may experience layout issues or security warnings.",
+      "inferredByDefault": true,
+      "confidenceHint": "low",
+      "serviceCode": null,
+      "angle": "mobile_trust_basics"
+    }
+  ],
+  "associatedServiceCodes": [],
+  "outreachAngles": [
+    {
+      "code": "agency_credibility",
+      "title": "Agency Credibility Hub",
+      "description": "Position an owned site as a trust anchor for property owners and buyers beyond portal listings.",
+      "openerGuidance": "State only which sources were checked without claiming missing deals."
+    },
+    {
+      "code": "viewing_enquiry_capture",
+      "title": "Structured Viewing Requests",
+      "description": "Focus on capturing buyer/seller requirements cleanly on the agency's own page.",
+      "openerGuidance": "Reference the specific page observed."
+    },
+    {
+      "code": "mobile_trust_basics",
+      "title": "Mobile & SSL Hygiene",
+      "description": "Address concrete observed mobile viewport or SSL certificate findings.",
+      "openerGuidance": "Keep observations factual and specific."
+    }
+  ]
+}
