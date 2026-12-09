@@ -113,9 +113,11 @@ export function normalizeWebsiteUrl(
   }
 
   const hostname = parsedUrl.hostname.toLowerCase();
-  const domainInfo = parseDomain(hostname, { allowPrivateDomains: false });
+  const domainInfo = parseDomain(hostname, { allowPrivateDomains: true });
   const registrableDomain =
-    domainInfo.isIcann && domainInfo.domain ? domainInfo.domain.toLowerCase() : null;
+    (domainInfo.isIcann || domainInfo.isPrivate) && domainInfo.domain
+      ? domainInfo.domain.toLowerCase()
+      : null;
 
   const isDenylisted = isDomainDenylisted(hostname, registrableDomain, denylist);
 
@@ -157,9 +159,9 @@ export function buildSameSiteUrl(
     return null;
   }
 
-  const baseParsed = parseDomain(base.hostname.toLowerCase(), { allowPrivateDomains: false });
+  const baseParsed = parseDomain(base.hostname.toLowerCase(), { allowPrivateDomains: true });
   const targetParsed = parseDomain(resolved.hostname.toLowerCase(), {
-    allowPrivateDomains: false,
+    allowPrivateDomains: true,
   });
 
   if (!baseParsed.domain || baseParsed.domain !== targetParsed.domain) {

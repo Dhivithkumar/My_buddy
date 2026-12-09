@@ -23,6 +23,11 @@ describe('Normalization engine', () => {
     expect(normalizeBusinessName('Kovai Knit Private Limited & Co.')).toBe('kovai knit co');
     expect(normalizeBusinessName('Café Crème The Shop')).toBe('cafe creme');
     expect(normalizeBusinessName('Velan Auto Store LLP')).toBe('velan auto');
+    expect(normalizeBusinessName('Apex Dental Clinic Inc.')).toBe('apex dental');
+    expect(normalizeBusinessName('Kovai Tech Solutions LLC')).toBe('kovai');
+    expect(normalizeBusinessName('Meridian Global Services Corp.')).toBe('meridian');
+    expect(normalizeBusinessName('Lumen Design Studio Group')).toBe('lumen design');
+    expect(normalizeBusinessName('Global Services')).toBe('global services');
   });
 
   it('normalizes valid phone numbers to E.164 using country context without guessing missing countries', () => {
@@ -60,6 +65,26 @@ describe('Normalization engine', () => {
     expect(normalizeRegistrableDomain('https://www.justdial.com/Tiruppur/x', DENYLIST).isDenylisted).toBe(
       true,
     );
+    expect(normalizeRegistrableDomain('https://kovai-dental.blogspot.com/home', DENYLIST)).toEqual({
+      registrableDomain: null,
+      hostname: 'kovai-dental.blogspot.com',
+      isDenylisted: true,
+    });
+    expect(normalizeRegistrableDomain('https://studio.carrd.co/home', DENYLIST)).toEqual({
+      registrableDomain: null,
+      hostname: 'studio.carrd.co',
+      isDenylisted: true,
+    });
+    expect(normalizeRegistrableDomain('https://mybrand.github.io', DENYLIST)).toEqual({
+      registrableDomain: 'mybrand.github.io',
+      hostname: 'mybrand.github.io',
+      isDenylisted: false,
+    });
+    expect(normalizeRegistrableDomain('https://printer.local', DENYLIST)).toEqual({
+      registrableDomain: null,
+      hostname: 'printer.local',
+      isDenylisted: false,
+    });
   });
 
   it('computes geohash7, 9-cell neighbors, and Haversine distances', () => {
