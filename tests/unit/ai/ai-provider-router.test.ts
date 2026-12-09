@@ -6,6 +6,7 @@ import {
   type AiProviderAdapter,
   type FactCard,
 } from '../../../src/core/ai';
+import { AiProviderError } from '../../../src/core/ai/provider';
 import { GeminiApiClient } from '../../../src/main/ai/gemini-client';
 
 function buildCards(count: number): FactCard[] {
@@ -105,12 +106,18 @@ describe('Phase 5 GeminiApiClient & AiDraftRouter', () => {
     expect(result.usage.outputTokens).toBe(45);
   });
 
-  it('chunks batches at max 10, uses cache, repairs invalid item, and falls back safely', async () => {
+  it('chunks batches at max 5, uses cache, repairs invalid item, and falls back safely', async () => {
     const cards = buildCards(12);
     const cacheMap = new Map<string, string>();
+    const cachedFactIds: string[][] = [];
     const cacheStore: AiCacheStore = {
       get: (k) => cacheMap.get(k) ?? null,
-      set: (entry) => cacheMap.set(entry.cacheKey, entry.responseJson),
+      set: (entry) => {
+        cacheMap.set(entry.cacheKey, entry.responseJson);
+        if (entry.factIds) {
+          cachedFactIds.push([...entry.factIds]);
+        }
+      },
     };
 
     const batchSizes: number[] = [];
@@ -155,8 +162,10 @@ describe('Phase 5 GeminiApiClient & AiDraftRouter', () => {
       cacheStore,
     });
 
-    // 10 + 2 chunks + 1 single-item repair retry for biz_2
-    expect(batchSizes).toEqual([10, 1, 2]);
+    // 5 + 1 repair retry for biz_2 + 5 + 2 chunks
+    expect(batchSizes).toEqual([5, 1, 5, 2]);
+    expect(cachedFactIds.length).toBe(11);
+    expect(cachedFactIds.every((ids) => ids.length === 1)).toBe(true);
     expect(firstPass.fallbackCount).toBe(1);
     const biz2Outcome = firstPass.outcomes.find((o) => o.prospectId === 'biz_2')!;
     expect(biz2Outcome.source).toBe('template_fallback');
@@ -174,5 +183,98 @@ describe('Phase 5 GeminiApiClient & AiDraftRouter', () => {
 
     expect(secondPass.cacheHits).toBe(11);
     expect(batchSizes.length).toBe(callsBefore);
+  });
+
+  it('uses bounded half-batch retry (max 2 sub-batches) on invalid_response instead of N single-card calls', async () => {
+    const cards = buildCards(5);
+    const batchSizes: number[] = [];
+
+    const mockProvider: AiProviderAdapter = {
+      id: 'groq',
+      model: 'llama-3.3-70b-versatile',
+      async generateBatchDrafts(req) {
+        batchSizes.push(req.cards.length);
+        if (req.cards.length === 5) {
+          throw new AiProviderError({
+            code: 'invalid_response',
+            providerId: 'groq',
+            message: 'Truncated JSON on 5-card batch',
+          });
+        }
+        return {
+          model: 'llama-3.3-70b-versatile',
+          latencyMs: 30,
+          usage: { inputTokens: 80, outputTokens: 40, cachedTokens: 0 },
+          drafts: req.cards.map((c) => ({
+            prospect_id: c.prospect_id,
+            subject: `Site note for ${c.business_name}`,
+            opener: { text: `Noticed ${c.business_name} has no website.`, fact_id: c.facts[0]!.fact_id },
+            bridge: { text: 'A clean site helps patients.', fact_id: c.facts[0]!.fact_id },
+            claims: [{ slot: 'opener', claim_text: 'No website', fact_id: c.facts[0]!.fact_id }],
+          })),
+        };
+      },
+    };
+
+    const result = await routeProspectDrafts({
+      cards,
+      styleSamples: [],
+      provider: mockProvider,
+      aiEnabled: true,
+    });
+
+    // 5-card batch fails -> split in half once: [3, 2] (3 total calls instead of 1 + 5 = 6)
+    expect(batchSizes).toEqual([5, 3, 2]);
+    expect(result.cloudCalls).toBe(3);
+    expect(result.fallbackCount).toBe(0);
+    expect(result.outcomes.every((o) => o.source === 'cloud_groq')).toBe(true);
+  });
+
+  it('invalidates cached drafts when styleSamples change', async () => {
+    const cards = buildCards(1);
+    const cacheMap = new Map<string, string>();
+    const cacheStore: AiCacheStore = {
+      get: (k) => cacheMap.get(k) ?? null,
+      set: (entry) => cacheMap.set(entry.cacheKey, entry.responseJson),
+    };
+
+    const mockProvider: AiProviderAdapter = {
+      id: 'gemini',
+      model: 'gemini-2.5-flash-lite',
+      async generateBatchDrafts(req) {
+        return {
+          model: 'gemini-2.5-flash-lite',
+          latencyMs: 20,
+          usage: { inputTokens: 50, outputTokens: 30, cachedTokens: 0 },
+          drafts: req.cards.map((c) => ({
+            prospect_id: c.prospect_id,
+            subject: `Note for ${c.business_name}`,
+            opener: { text: `Noticed ${c.business_name}.`, fact_id: c.facts[0]!.fact_id },
+            bridge: { text: 'Helpful website option.', fact_id: c.facts[0]!.fact_id },
+            claims: [{ slot: 'opener', claim_text: 'Noticed', fact_id: c.facts[0]!.fact_id }],
+          })),
+        };
+      },
+    };
+
+    const pass1 = await routeProspectDrafts({
+      cards,
+      styleSamples: ['Calm consultative tone.'],
+      provider: mockProvider,
+      aiEnabled: true,
+      cacheStore,
+    });
+    expect(pass1.cloudCalls).toBe(1);
+    expect(pass1.cacheHits).toBe(0);
+
+    const pass2 = await routeProspectDrafts({
+      cards,
+      styleSamples: ['Direct punchy tone.'],
+      provider: mockProvider,
+      aiEnabled: true,
+      cacheStore,
+    });
+    expect(pass2.cloudCalls).toBe(1);
+    expect(pass2.cacheHits).toBe(0);
   });
 });

@@ -4,7 +4,19 @@ import {
   type FactCard,
 } from './schemas';
 
-export const DEFAULT_AI_BATCH_SIZE = 10;
+export const DEFAULT_AI_BATCH_SIZE = 5;
+
+export function computeBatchMaxOutputTokens(
+  batchSize: number,
+  perItemTokens = 220,
+  baseOverheadTokens = 120,
+  minTokens = 320,
+  maxTokens = 1800,
+): number {
+  const safeCount = Math.max(1, Math.floor(batchSize));
+  const estimated = baseOverheadTokens + safeCount * perItemTokens;
+  return Math.max(minTokens, Math.min(maxTokens, estimated));
+}
 
 export function chunkProspectCards(
   cards: readonly FactCard[],

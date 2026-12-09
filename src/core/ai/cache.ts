@@ -1,4 +1,5 @@
 import { computeDeterministicFingerprint } from '../opportunity/validation';
+import { buildSanitizedStyleSamples } from './prompts';
 import {
   DraftGenerationResultSchema,
   type DraftGenerationResult,
@@ -9,6 +10,7 @@ export interface AiCacheKeyInput {
   factCard: FactCard;
   promptVersion: string;
   model: string;
+  styleSamples?: readonly string[];
 }
 
 export function buildAiDraftCacheKey(input: AiCacheKeyInput): string {
@@ -21,6 +23,7 @@ export function buildAiDraftCacheKey(input: AiCacheKeyInput): string {
       status: f.status,
       evidence_ids: [...f.evidence_ids].sort(),
     }));
+  const sanitizedStyleSamples = buildSanitizedStyleSamples(input.styleSamples ?? [], 2, 80);
 
   const normalizedPayload = {
     prospect_id: input.factCard.prospect_id,
@@ -34,6 +37,7 @@ export function buildAiDraftCacheKey(input: AiCacheKeyInput): string {
     language: input.factCard.language,
     prompt_version: input.promptVersion,
     model: input.model,
+    style_samples_hash: computeDeterministicFingerprint(sanitizedStyleSamples),
     facts: sortedFacts,
   };
 

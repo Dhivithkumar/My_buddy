@@ -135,3 +135,25 @@ export interface ProspectDraftOutcome {
   conclusion: AiConclusionInput;
   validationErrors: string[];
 }
+
+export const WebsiteDisambiguationResultSchema = z.object({
+  official_url: z.string().url().nullable(),
+  confidence: z.enum(['high', 'medium', 'low']),
+  reason: z.string().min(1).max(200),
+  matched_brand_alias: z.string().min(1).max(120).nullable().optional(),
+});
+
+export type WebsiteDisambiguationResult = z.infer<typeof WebsiteDisambiguationResultSchema>;
+
+export const ExtractedSnippetEmailSchema = z.object({
+  email: z.string().email(),
+  source_url: z.string().url().nullable().optional(),
+  role_hint: z.enum(['general', 'owner', 'support', 'sales', 'booking', 'other']).optional(),
+});
+
+export const SnippetEmailExtractionSchema = z.object({
+  emails: z.array(ExtractedSnippetEmailSchema).max(10),
+});
+
+export type ExtractedSnippetEmail = z.infer<typeof ExtractedSnippetEmailSchema>;
+export type SnippetEmailExtractionResult = z.infer<typeof SnippetEmailExtractionSchema>;

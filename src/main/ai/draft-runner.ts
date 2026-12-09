@@ -215,7 +215,7 @@ export class MainDraftRunner {
       set: (entry) => {
         this.aiRepo.putCachedDraft({
           cacheKey: entry.cacheKey,
-          factIds: [],
+          factIds: entry.factIds ? [...entry.factIds] : [],
           promptVersion: entry.promptVersion || PROMPT_VERSION,
           responseJson: entry.responseJson,
           provider: entry.provider ?? defaultProviderName,

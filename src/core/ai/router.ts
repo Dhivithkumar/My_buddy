@@ -1,4 +1,4 @@
-import { chunkProspectCards, validateAndMapBatchResults } from './batch';
+import { chunkProspectCards, DEFAULT_AI_BATCH_SIZE, validateAndMapBatchResults } from './batch';
 import { buildAiDraftCacheKey, isCachedDraftStillValid } from './cache';
 import { generateDeterministicTemplateDraft } from './fallback';
 import { AiProviderError, redactAiSecrets, type AiProviderAdapter } from './provider';
@@ -18,6 +18,7 @@ export interface AiCacheStore {
   set(entry: {
     cacheKey: string;
     prospectId: string;
+    factIds?: readonly string[];
     promptVersion: string;
     model: string;
     provider?: string;
@@ -139,6 +140,7 @@ export async function routeProspectDrafts(input: RouteDraftsInput): Promise<Rout
       factCard: card,
       promptVersion: PROMPT_VERSION,
       model: primaryModel,
+      styleSamples: input.styleSamples,
     });
     cacheKeys.set(card.prospect_id, cacheKey);
 
@@ -180,7 +182,7 @@ export async function routeProspectDrafts(input: RouteDraftsInput): Promise<Rout
   const canUseAi = Boolean(input.aiEnabled && providerChain.length > 0);
 
   if (canUseAi && uncachedCards.length > 0) {
-    const chunks = chunkProspectCards(uncachedCards, input.maxBatchSize ?? 10);
+    const chunks = chunkProspectCards(uncachedCards, input.maxBatchSize ?? DEFAULT_AI_BATCH_SIZE);
 
     for (const chunk of chunks) {
       if (input.signal?.aborted) {
@@ -219,6 +221,7 @@ export async function routeProspectDrafts(input: RouteDraftsInput): Promise<Rout
               factCard: card,
               promptVersion: PROMPT_VERSION,
               model: modelForProvider,
+              styleSamples: input.styleSamples,
             });
             const cachedRaw = input.cacheStore.get(pCacheKey);
             if (cachedRaw) {
@@ -257,6 +260,119 @@ export async function routeProspectDrafts(input: RouteDraftsInput): Promise<Rout
           }
         }
 
+        const recordValidOutcome = (params: {
+          card: FactCard;
+          draft: DraftGenerationResult;
+          effectiveModel: string;
+          inputTokens: number;
+          outputTokens: number;
+          latencyMs: number;
+        }): void => {
+          const cacheKey = buildAiDraftCacheKey({
+            factCard: params.card,
+            promptVersion: PROMPT_VERSION,
+            model: params.effectiveModel,
+            styleSamples: input.styleSamples,
+          });
+          input.cacheStore?.set({
+            cacheKey,
+            prospectId: params.card.prospect_id,
+            factIds: params.card.facts.map((f) => f.fact_id),
+            promptVersion: PROMPT_VERSION,
+            model: params.effectiveModel,
+            provider: activeProvider.id,
+            responseJson: JSON.stringify(params.draft),
+          });
+          outcomeByProspect.set(params.card.prospect_id, {
+            prospectId: params.card.prospect_id,
+            cacheKey,
+            cacheHit: false,
+            source: resolveOutcomeSource(activeProvider.id),
+            modelUsed: params.effectiveModel,
+            result: params.draft,
+            conclusion: buildConclusion({
+              card: params.card,
+              provider: activeProvider.id,
+              model: params.effectiveModel,
+              result: params.draft,
+              conclusionType: 'outreach_draft_slots',
+              inputTokens: params.inputTokens,
+              outputTokens: params.outputTokens,
+              latencyMs: params.latencyMs,
+              cacheHit: false,
+            }),
+            validationErrors: [],
+          });
+        };
+
+        const runHalfBatchRepair = async (failedCards: readonly FactCard[]): Promise<FactCard[]> => {
+          const subBatches: FactCard[][] =
+            failedCards.length <= 1
+              ? [[...failedCards]]
+              : [
+                  failedCards.slice(0, Math.ceil(failedCards.length / 2)),
+                  failedCards.slice(Math.ceil(failedCards.length / 2)),
+                ];
+
+          const stillFailed: FactCard[] = [];
+          for (const subBatch of subBatches) {
+            if (subBatch.length === 0) {
+              continue;
+            }
+            if (input.signal?.aborted) {
+              throw new AiProviderError({
+                code: 'cancelled',
+                providerId: activeProvider.id,
+                message: 'AI draft generation cancelled',
+                retryable: false,
+              });
+            }
+            try {
+              cloudCalls += 1;
+              const repairResp = await activeProvider.generateBatchDrafts({
+                cards: subBatch,
+                styleSamples: input.styleSamples,
+                model: modelForProvider,
+                signal: input.signal,
+              });
+              totalInputTokens += repairResp.usage.inputTokens;
+              totalOutputTokens += repairResp.usage.outputTokens;
+              const repairCheck = validateAndMapBatchResults(subBatch, repairResp.drafts);
+              const avgSubIn = Math.round(repairResp.usage.inputTokens / Math.max(1, subBatch.length));
+              const avgSubOut = Math.round(repairResp.usage.outputTokens / Math.max(1, subBatch.length));
+              const effectiveModel = repairResp.model || modelForProvider;
+
+              for (const card of subBatch) {
+                const repaired = repairCheck.validByProspectId.get(card.prospect_id);
+                if (repaired) {
+                  recordValidOutcome({
+                    card,
+                    draft: repaired,
+                    effectiveModel,
+                    inputTokens: avgSubIn,
+                    outputTokens: avgSubOut,
+                    latencyMs: repairResp.latencyMs,
+                  });
+                } else {
+                  const subErrs = repairCheck.invalidByProspectId.get(card.prospect_id) ?? [
+                    'Prospect omitted from half-batch repair response.',
+                  ];
+                  const prev = errorsByProspect.get(card.prospect_id) ?? [];
+                  errorsByProspect.set(card.prospect_id, [...prev, ...subErrs]);
+                  stillFailed.push(card);
+                }
+              }
+            } catch (repairErr) {
+              const info = classifyProviderFailure(repairErr, activeProvider.id);
+              if (info.cancelled || input.signal?.aborted) {
+                throw repairErr;
+              }
+              stillFailed.push(...subBatch);
+            }
+          }
+          return stillFailed;
+        };
+
         try {
           cloudCalls += 1;
           const response = await activeProvider.generateBatchDrafts({
@@ -276,44 +392,18 @@ export async function routeProspectDrafts(input: RouteDraftsInput): Promise<Rout
             response.usage.outputTokens / Math.max(1, remainingCards.length),
           );
 
-          const nextRemaining: FactCard[] = [];
+          const failedCards: FactCard[] = [];
 
           for (const card of remainingCards) {
             const valid = checked.validByProspectId.get(card.prospect_id);
             if (valid) {
-              const effectiveModel = response.model || modelForProvider;
-              const cacheKey = buildAiDraftCacheKey({
-                factCard: card,
-                promptVersion: PROMPT_VERSION,
-                model: effectiveModel,
-              });
-              input.cacheStore?.set({
-                cacheKey,
-                prospectId: card.prospect_id,
-                promptVersion: PROMPT_VERSION,
-                model: effectiveModel,
-                provider: activeProvider.id,
-                responseJson: JSON.stringify(valid),
-              });
-              outcomeByProspect.set(card.prospect_id, {
-                prospectId: card.prospect_id,
-                cacheKey,
-                cacheHit: false,
-                source: resolveOutcomeSource(activeProvider.id),
-                modelUsed: effectiveModel,
-                result: valid,
-                conclusion: buildConclusion({
-                  card,
-                  provider: activeProvider.id,
-                  model: effectiveModel,
-                  result: valid,
-                  conclusionType: 'outreach_draft_slots',
-                  inputTokens: avgInput,
-                  outputTokens: avgOutput,
-                  latencyMs: response.latencyMs,
-                  cacheHit: false,
-                }),
-                validationErrors: [],
+              recordValidOutcome({
+                card,
+                draft: valid,
+                effectiveModel: response.model || modelForProvider,
+                inputTokens: avgInput,
+                outputTokens: avgOutput,
+                latencyMs: response.latencyMs,
               });
               continue;
             }
@@ -323,139 +413,23 @@ export async function routeProspectDrafts(input: RouteDraftsInput): Promise<Rout
             ];
             const prevErrors = errorsByProspect.get(card.prospect_id) ?? [];
             errorsByProspect.set(card.prospect_id, [...prevErrors, ...itemErrors]);
-
-            let repairedOk = false;
-            if (input.allowRepairRetry !== false && remainingCards.length > 1) {
-              try {
-                cloudCalls += 1;
-                const repairResp = await activeProvider.generateBatchDrafts({
-                  cards: [card],
-                  styleSamples: input.styleSamples,
-                  model: modelForProvider,
-                  signal: input.signal,
-                });
-                totalInputTokens += repairResp.usage.inputTokens;
-                totalOutputTokens += repairResp.usage.outputTokens;
-                const repairCheck = validateAndMapBatchResults([card], repairResp.drafts);
-                const repaired = repairCheck.validByProspectId.get(card.prospect_id);
-                if (repaired) {
-                  const effectiveModel = repairResp.model || modelForProvider;
-                  const cacheKey = buildAiDraftCacheKey({
-                    factCard: card,
-                    promptVersion: PROMPT_VERSION,
-                    model: effectiveModel,
-                  });
-                  input.cacheStore?.set({
-                    cacheKey,
-                    prospectId: card.prospect_id,
-                    promptVersion: PROMPT_VERSION,
-                    model: effectiveModel,
-                    provider: activeProvider.id,
-                    responseJson: JSON.stringify(repaired),
-                  });
-                  outcomeByProspect.set(card.prospect_id, {
-                    prospectId: card.prospect_id,
-                    cacheKey,
-                    cacheHit: false,
-                    source: resolveOutcomeSource(activeProvider.id),
-                    modelUsed: effectiveModel,
-                    result: repaired,
-                    conclusion: buildConclusion({
-                      card,
-                      provider: activeProvider.id,
-                      model: effectiveModel,
-                      result: repaired,
-                      conclusionType: 'outreach_draft_slots',
-                      inputTokens: repairResp.usage.inputTokens,
-                      outputTokens: repairResp.usage.outputTokens,
-                      latencyMs: repairResp.latencyMs,
-                      cacheHit: false,
-                    }),
-                    validationErrors: [],
-                  });
-                  repairedOk = true;
-                }
-              } catch (repairErr) {
-                const info = classifyProviderFailure(repairErr, activeProvider.id);
-                if (info.cancelled || input.signal?.aborted) {
-                  throw repairErr;
-                }
-              }
-            }
-
-            if (!repairedOk) {
-              nextRemaining.push(card);
-            }
+            failedCards.push(card);
           }
 
-          remainingCards = nextRemaining;
+          if (failedCards.length > 0 && input.allowRepairRetry !== false && remainingCards.length > 1) {
+            remainingCards = await runHalfBatchRepair(failedCards);
+          } else {
+            remainingCards = failedCards;
+          }
         } catch (err) {
           const info = classifyProviderFailure(err, activeProvider.id);
           if (info.cancelled || input.signal?.aborted) {
             throw err;
           }
 
-          // One bounded repair attempt for malformed AI JSON / schema responses
+          // Bounded half-batch repair (max 2 sub-batches) for malformed AI JSON / schema responses
           if (info.code === 'invalid_response' && input.allowRepairRetry !== false && remainingCards.length > 1) {
-            const recoveredByRepair: FactCard[] = [];
-            for (const card of remainingCards) {
-              try {
-                cloudCalls += 1;
-                const repairResp = await activeProvider.generateBatchDrafts({
-                  cards: [card],
-                  styleSamples: input.styleSamples,
-                  model: modelForProvider,
-                  signal: input.signal,
-                });
-                totalInputTokens += repairResp.usage.inputTokens;
-                totalOutputTokens += repairResp.usage.outputTokens;
-                const repairCheck = validateAndMapBatchResults([card], repairResp.drafts);
-                const valid = repairCheck.validByProspectId.get(card.prospect_id);
-                if (valid) {
-                  const effectiveModel = repairResp.model || modelForProvider;
-                  const cacheKey = buildAiDraftCacheKey({
-                    factCard: card,
-                    promptVersion: PROMPT_VERSION,
-                    model: effectiveModel,
-                  });
-                  input.cacheStore?.set({
-                    cacheKey,
-                    prospectId: card.prospect_id,
-                    promptVersion: PROMPT_VERSION,
-                    model: effectiveModel,
-                    provider: activeProvider.id,
-                    responseJson: JSON.stringify(valid),
-                  });
-                  outcomeByProspect.set(card.prospect_id, {
-                    prospectId: card.prospect_id,
-                    cacheKey,
-                    cacheHit: false,
-                    source: resolveOutcomeSource(activeProvider.id),
-                    modelUsed: effectiveModel,
-                    result: valid,
-                    conclusion: buildConclusion({
-                      card,
-                      provider: activeProvider.id,
-                      model: effectiveModel,
-                      result: valid,
-                      conclusionType: 'outreach_draft_slots',
-                      inputTokens: repairResp.usage.inputTokens,
-                      outputTokens: repairResp.usage.outputTokens,
-                      latencyMs: repairResp.latencyMs,
-                      cacheHit: false,
-                    }),
-                    validationErrors: [],
-                  });
-                  recoveredByRepair.push(card);
-                }
-              } catch {
-                // Keep card for next fallback provider / deterministic template
-              }
-            }
-            if (recoveredByRepair.length > 0) {
-              const recoveredSet = new Set(recoveredByRepair.map((c) => c.prospect_id));
-              remainingCards = remainingCards.filter((c) => !recoveredSet.has(c.prospect_id));
-            }
+            remainingCards = await runHalfBatchRepair(remainingCards);
           }
 
           providerErrors.push({
