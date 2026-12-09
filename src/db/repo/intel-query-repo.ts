@@ -97,42 +97,15 @@ const BASE_PROSPECT_CTE = (campaignIdParam: string | null) => `
        LIMIT 1) AS website_url,
       (SELECT c.value_norm FROM contact_point c
        WHERE c.business_id = b.id AND c.suppressed = 0 AND c.verification_level != 'invalid'
-       ORDER BY
-         CASE
-           WHEN c.type = 'email' AND c.verification_level IN ('human_confirmed', 'published_on_official_site') THEN 1
-           WHEN c.type = 'email' AND c.verification_level = 'mx_present' AND c.source_evidence_id IS NOT NULL THEN 1
-           WHEN c.type IN ('phone', 'whatsapp') THEN 2
-           WHEN c.type = 'social' THEN 3
-           ELSE 4
-         END ASC,
-         c.is_primary DESC,
-         c.updated_at DESC
+       ORDER BY ${BEST_CONTACT_ORDER_SQL}
        LIMIT 1) AS best_contact_value,
       (SELECT c.type FROM contact_point c
        WHERE c.business_id = b.id AND c.suppressed = 0 AND c.verification_level != 'invalid'
-       ORDER BY
-         CASE
-           WHEN c.type = 'email' AND c.verification_level IN ('human_confirmed', 'published_on_official_site') THEN 1
-           WHEN c.type = 'email' AND c.verification_level = 'mx_present' AND c.source_evidence_id IS NOT NULL THEN 1
-           WHEN c.type IN ('phone', 'whatsapp') THEN 2
-           WHEN c.type = 'social' THEN 3
-           ELSE 4
-         END ASC,
-         c.is_primary DESC,
-         c.updated_at DESC
+       ORDER BY ${BEST_CONTACT_ORDER_SQL}
        LIMIT 1) AS best_contact_type,
       (SELECT c.verification_level FROM contact_point c
        WHERE c.business_id = b.id AND c.suppressed = 0 AND c.verification_level != 'invalid'
-       ORDER BY
-         CASE
-           WHEN c.type = 'email' AND c.verification_level IN ('human_confirmed', 'published_on_official_site') THEN 1
-           WHEN c.type = 'email' AND c.verification_level = 'mx_present' AND c.source_evidence_id IS NOT NULL THEN 1
-           WHEN c.type IN ('phone', 'whatsapp') THEN 2
-           WHEN c.type = 'social' THEN 3
-           ELSE 4
-         END ASC,
-         c.is_primary DESC,
-         c.updated_at DESC
+       ORDER BY ${BEST_CONTACT_ORDER_SQL}
        LIMIT 1) AS best_contact_verification,
       CASE
         WHEN EXISTS (
@@ -198,6 +171,20 @@ const BASE_PROSPECT_CTE = (campaignIdParam: string | null) => `
       }
     FROM business b
   )
+`;
+
+const BEST_CONTACT_ORDER_SQL = `
+  CASE
+    WHEN c.type = 'email' AND c.verification_level = 'human_confirmed' THEN 0
+    WHEN c.type = 'email' AND c.verification_level = 'published_on_official_site' THEN 1
+    WHEN c.type = 'email' AND c.verification_level = 'mx_present' THEN 2
+    WHEN c.type = 'email' THEN 3
+    WHEN c.type IN ('phone', 'whatsapp') THEN 4
+    WHEN c.type = 'social' THEN 5
+    ELSE 6
+  END ASC,
+  c.is_primary DESC,
+  c.updated_at DESC
 `;
 
 const HAS_ACTIVE_EMAIL_SQL =

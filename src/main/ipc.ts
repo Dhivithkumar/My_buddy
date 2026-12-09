@@ -16,10 +16,10 @@ import {
   parseNominatimResponse,
 } from '../core/discovery/area';
 import { previewCsv, validateAndMapCsvRows } from '../core/discovery/csv';
-import { newUlid } from '../core/ids';
+import { newUlid, nowIsoUtc } from '../core/ids';
+import { normalizeEmailAddress } from '../core/contacts/normalize';
 import { normalizeWebsiteUrl } from '../core/webintel/url';
 import { COLLECTOR_VERSION, SOURCE_RANK } from '../core/webintel/types';
-import { nowIsoUtc } from '../core/ids';
 import { inspectParquetSchema } from '../db/duckdb';
 import type { JobRepository } from '../db/job-repo';
 import type { AreaCacheRepository } from '../db/repo/area-cache-repo';
@@ -955,7 +955,7 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
           ? input.country.trim().toUpperCase()
           : null;
 
-      return deps.businessRepo.ingestCandidatesBatch(
+      const stats = deps.businessRepo.ingestCandidatesBatch(
         [
           {
             sourceCode: 'manual',
@@ -987,6 +987,38 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
           fallbackCountryCode: countryCode,
         },
       );
+
+      if (input.email) {
+        const normalizedEmail = normalizeEmailAddress(input.email);
+        if (normalizedEmail.valid && normalizedEmail.emailNorm) {
+          const emailLower = input.email.trim().toLowerCase();
+          const nameLower = input.displayName.trim().toLowerCase();
+          const matchingBusiness =
+            deps.businessRepo
+              .listBusinesses({ sourceCode: 'manual', search: input.displayName.trim(), limit: 20 })
+              .find(
+                (b) =>
+                  b.displayName.trim().toLowerCase() === nameLower ||
+                  b.emailRaw?.trim().toLowerCase() === emailLower,
+              ) ??
+            deps.businessRepo
+              .listBusinesses({ sourceCode: 'manual', limit: 20 })
+              .find((b) => b.emailRaw?.trim().toLowerCase() === emailLower);
+
+          if (matchingBusiness) {
+            deps.contactRepo.upsertContact({
+              businessId: matchingBusiness.id,
+              type: 'email',
+              value: normalizedEmail.email,
+              valueNorm: normalizedEmail.emailNorm,
+              verificationLevel: 'syntax_valid',
+              sourceUrl: 'manual_input',
+            });
+          }
+        }
+      }
+
+      return stats;
     }),
   );
 

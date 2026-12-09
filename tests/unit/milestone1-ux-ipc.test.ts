@@ -243,4 +243,48 @@ describe('Milestone 1: Home Summary, Quick Filters, Service Presets & WhatsApp E
       .items.map((i) => i.business.id);
     expect(sendableEmailIds).toEqual(['b_conf', 'b_hc']);
   });
+
+  it('prefers active non-invalid email over phone and social in best_contact_value', () => {
+    const db = createTestDb();
+    const intelRepo = new IntelQueryRepository(db);
+    const now = new Date().toISOString();
+
+    db.prepare(
+      `INSERT INTO business (id, display_name, name_norm, category_code, city, country_code, status, created_at, updated_at)
+       VALUES (?, ?, ?, 'dental', 'Austin', 'US', 'Qualified', ?, ?)`,
+    ).run('b_pref', 'Email Preferred', 'email preferred', now, now);
+
+    db.prepare(
+      `INSERT INTO website (id, business_id, url, domain, source_origin, classification, ownership_score, ownership_signals_json, created_at, updated_at)
+       VALUES (?, ?, 'https://none.invalid', 'none.invalid', 'osm_tag', 'NO_WEBSITE_FOUND', 0, '{}', ?, ?)`,
+    ).run('w_pref', 'b_pref', now, now);
+
+    // Primary phone and social exist alongside a syntax_valid (non-MX) email
+    const insertContact = db.prepare(
+      `INSERT INTO contact_point (id, business_id, type, value, value_norm, verification_level, is_primary, suppressed, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    );
+    insertContact.run('cp_phone', 'b_pref', 'phone', '+15125550199', '+15125550199', 'syntax_valid', 1, 0, now, now);
+    insertContact.run('cp_social', 'b_pref', 'social', 'https://instagram.com/pref', 'https://instagram.com/pref', 'syntax_valid', 0, 0, now, now);
+    insertContact.run('cp_email', 'b_pref', 'email', 'owner@pref.test', 'owner@pref.test', 'syntax_valid', 0, 0, now, now);
+
+    // Also add an invalid email on a phone-only business to ensure invalid emails do not win
+    db.prepare(
+      `INSERT INTO business (id, display_name, name_norm, category_code, city, country_code, status, created_at, updated_at)
+       VALUES (?, ?, ?, 'dental', 'Austin', 'US', 'Qualified', ?, ?)`,
+    ).run('b_inv_email', 'Invalid Email Fallback', 'invalid email fallback', now, now);
+    insertContact.run('cp_inv_email', 'b_inv_email', 'email', 'bad@pref.test', 'bad@pref.test', 'invalid', 1, 0, now, now);
+    insertContact.run('cp_valid_phone', 'b_inv_email', 'phone', '+15125550188', '+15125550188', 'syntax_valid', 0, 0, now, now);
+
+    const prefResult = intelRepo.listProspects({ quickFilter: 'no_website_with_email' });
+    expect(prefResult.items).toHaveLength(1);
+    expect(prefResult.items[0]!.bestContactValue).toBe('owner@pref.test');
+    expect(prefResult.items[0]!.bestContactType).toBe('email');
+    expect(prefResult.items[0]!.bestContactVerification).toBe('syntax_valid');
+
+    const fallbackResult = intelRepo.listProspects({ search: 'Invalid Email Fallback' });
+    expect(fallbackResult.items).toHaveLength(1);
+    expect(fallbackResult.items[0]!.bestContactValue).toBe('+15125550188');
+    expect(fallbackResult.items[0]!.bestContactType).toBe('phone');
+  });
 });
