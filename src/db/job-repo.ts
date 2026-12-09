@@ -49,8 +49,31 @@ export class JobRepository {
     payload: DummyJobPayload,
     options: { maxAttempts?: number; nowMs?: number } = {},
   ): JobRecord {
+    return this.enqueueJob('dummy', payload, options);
+  }
+
+  enqueueJob(
+    type: string,
+    payload: unknown,
+    options: { maxAttempts?: number; nowMs?: number; dedupeKey?: string | null } = {},
+  ): JobRecord {
     const nowMs = options.nowMs ?? Date.now();
     const maxAttempts = options.maxAttempts ?? 3;
+    const dedupeKey = options.dedupeKey?.trim() || null;
+
+    if (dedupeKey) {
+      const existingActive = this.db
+        .prepare<[string], JobRow>(
+          `SELECT * FROM jobs
+           WHERE dedupe_key = ? AND status IN ('queued', 'running')
+           LIMIT 1`,
+        )
+        .get(dedupeKey);
+      if (existingActive) {
+        return mapJobRow(existingActive);
+      }
+    }
+
     const id = randomUUID();
     const payloadJson = JSON.stringify(payload);
 
@@ -59,16 +82,48 @@ export class JobRepository {
         `INSERT INTO jobs (
           id, type, payload_json, status, attempts, max_attempts,
           available_at, lease_owner, lease_expires_at, last_error, result_json,
-          created_at, updated_at
-        ) VALUES (?, 'dummy', ?, 'queued', 0, ?, ?, NULL, NULL, NULL, NULL, ?, ?)`,
+          dedupe_key, created_at, updated_at
+        ) VALUES (?, ?, ?, 'queued', 0, ?, ?, NULL, NULL, NULL, NULL, ?, ?, ?)`,
       )
-      .run(id, payloadJson, maxAttempts, nowMs, nowMs, nowMs);
+      .run(id, type, payloadJson, maxAttempts, nowMs, dedupeKey, nowMs, nowMs);
 
     const created = this.getById(id);
     if (!created) {
       throw new Error(`Failed to load newly inserted job ${id}`);
     }
     return created;
+  }
+
+  cancelJob(jobId: string, reason = 'Cancelled by user'): boolean {
+    const info = this.db
+      .prepare(
+        `UPDATE jobs
+         SET status = 'dead',
+             lease_owner = NULL,
+             lease_expires_at = NULL,
+             last_error = ?,
+             updated_at = ?
+         WHERE id = ? AND status IN ('queued', 'running')`,
+      )
+      .run(reason, Date.now(), jobId);
+    return info.changes > 0;
+  }
+
+  releaseOnShutdown(jobId: string, workerId: string): boolean {
+    const now = Date.now();
+    const info = this.db
+      .prepare(
+        `UPDATE jobs
+         SET status = 'queued',
+             attempts = MAX(0, attempts - 1),
+             available_at = ?,
+             lease_owner = NULL,
+             lease_expires_at = NULL,
+             updated_at = ?
+         WHERE id = ? AND status = 'running' AND lease_owner = ?`,
+      )
+      .run(now, now, jobId, workerId);
+    return info.changes > 0;
   }
 
   getById(id: string): JobRecord | null {
@@ -246,5 +301,31 @@ export class JobRepository {
     });
 
     return tx.immediate();
+  }
+
+  /**
+   * Immediately moves a job to 'dead' without retrying on deterministic validation failures.
+   */
+  failJobNonRetryable(
+    jobId: string,
+    workerId: string,
+    errorMessage: string,
+    nowMs: number = Date.now(),
+  ): JobRecord | null {
+    const info = this.db
+      .prepare(
+        `UPDATE jobs
+         SET status = 'dead',
+             lease_owner = NULL,
+             lease_expires_at = NULL,
+             last_error = ?,
+             updated_at = ?
+         WHERE id = ? AND status = 'running' AND lease_owner = ?`,
+      )
+      .run(errorMessage, nowMs, jobId, workerId);
+    if (info.changes === 0) {
+      return null;
+    }
+    return this.getById(jobId);
   }
 }

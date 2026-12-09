@@ -1,0 +1,33 @@
+[
+  {
+    "fsq_place_id": "fsq-tp-101",
+    "name": "Annapoorna Tiffin Center",
+    "latitude": 11.1085,
+    "longitude": 77.3411,
+    "address": "8 Kumaran Road",
+    "locality": "Tiruppur",
+    "region": "Tamil Nadu",
+    "postcode": "641601",
+    "country": "IN",
+    "tel": "+91 421 220 1122",
+    "website": "https://facebook.com/annapoornatiffin",
+    "email": null,
+    "facebook_id": "annapoornatiffin",
+    "instagram": "annapoorna_tp",
+    "twitter": null,
+    "fsq_category_labels": ["South Indian Restaurant", "Breakfast Spot"],
+    "date_created": "2020-01-15",
+    "date_refreshed": "2026-08-01",
+    "date_closed": null
+  },
+  {
+    "fsq_place_id": "fsq-tp-closed",
+    "name": "Old Diner Closed",
+    "latitude": 11.11,
+    "longitude": 77.34,
+    "country": "IN",
+    "fsq_category_labels": ["Restaurant"],
+    "date_refreshed": "2025-05-01",
+    "date_closed": "2025-06-01"
+  }
+]

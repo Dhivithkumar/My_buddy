@@ -50,13 +50,16 @@ describe('SettingRepository (Profile Settings)', () => {
       runMigrations(db2);
       const repo2 = new SettingRepository(db2);
       const reloaded = repo2.getProfile();
-      expect(reloaded).toEqual({
+      expect(reloaded).toMatchObject({
         yourName: 'Dhivith Kumar',
         businessName: 'My Buddy Digital',
         physicalAddress: '123 Anna Salai, Chennai, TN 600002',
         phone: '+91 98765 43210',
         email: 'hello@example.com',
         emailSignature: 'Best regards,\nDhivith',
+        writingTone: 'consultative',
+        defaultLanguage: 'en',
+        writingStyleSamples: [],
       });
     } finally {
       db2.close();

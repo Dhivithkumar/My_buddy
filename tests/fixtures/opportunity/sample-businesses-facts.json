@@ -1,0 +1,28 @@
+{
+  "fixtures": [
+    {
+      "name": "dental_confirmed_no_booking_2_facts",
+      "categoryCode": "dental",
+      "websiteClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "facts": [
+        { "id": "F1", "key": "official_website_url", "value": "https://kovaidentals.in", "status": "verified", "evidenceIds": ["E_HTTP_1"] },
+        { "id": "F2", "key": "has_booking_widget", "value": false, "status": "observed", "evidenceIds": ["E_HTML_1"] }
+      ],
+      "evidence": [
+        { "id": "E_HTTP_1", "kind": "http_check", "url": "https://kovaidentals.in" },
+        { "id": "E_HTML_1", "kind": "html_signal", "url": "https://kovaidentals.in" }
+      ],
+      "expectedTopCode": "dental_no_booking",
+      "expectedConfidence": "high"
+    },
+    {
+      "name": "dental_category_only_no_checks",
+      "categoryCode": "dental",
+      "websiteClassification": null,
+      "facts": [],
+      "evidence": [],
+      "expectedTopCode": "dental_missing_site",
+      "expectedConfidence": "low"
+    }
+  ]
+}

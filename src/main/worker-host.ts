@@ -6,6 +6,11 @@ import {
   type MainToWorkerMessage,
   type WorkerState,
 } from '../shared/schemas';
+import type {
+  DailyProgressEvent,
+  ResearchProgressEvent,
+  ScoringProgressEvent,
+} from '../shared/types';
 
 export interface WorkerTelemetry {
   workerState: WorkerState;
@@ -37,8 +42,17 @@ export class WorkerHost {
   constructor(
     private readonly workerEntryPath: string,
     private readonly dbPath: string,
+    private readonly dataDir: string,
     private readonly logger: Logger,
     private readonly onTelemetryOrJobChange: () => void,
+    private readonly onDiscoveryProgress?: (payload: { campaignId: string; runId: string }) => void,
+    private readonly onResearchProgress?: (payload: ResearchProgressEvent) => void,
+    private readonly onScoringProgress?: (payload: ScoringProgressEvent) => void,
+    private readonly onDailyProgress?: (payload: DailyProgressEvent) => void,
+    private readonly onDailyReadyForDrafting?: (payload: {
+      dailyRunId: string;
+      eligibleBusinessIds: string[];
+    }) => void,
   ) {}
 
   start(): void {
@@ -61,6 +75,7 @@ export class WorkerHost {
       this.send({
         type: 'init',
         dbPath: this.dbPath,
+        dataDir: this.dataDir,
         pollIntervalMs: 500,
         leaseDurationMs: 15_000,
       });
@@ -99,6 +114,51 @@ export class WorkerHost {
         case 'job-updated':
           this.logger.debug({ jobId: msg.jobId, status: msg.status }, 'Worker updated job');
           this.onTelemetryOrJobChange();
+          break;
+        case 'discovery-progress':
+          this.onDiscoveryProgress?.({ campaignId: msg.campaignId, runId: msg.runId });
+          this.onTelemetryOrJobChange();
+          break;
+        case 'research-progress':
+          this.onResearchProgress?.({
+            campaignId: msg.campaignId,
+            businessId: msg.businessId,
+            processed: msg.processed,
+            total: msg.total,
+            status: msg.status,
+            message: msg.message,
+          });
+          this.onTelemetryOrJobChange();
+          break;
+        case 'scoring-progress':
+          this.onScoringProgress?.({
+            campaignId: msg.campaignId,
+            businessId: msg.businessId,
+            stage: msg.stage,
+            processed: msg.processed,
+            total: msg.total,
+            status: msg.status,
+            message: msg.message,
+          });
+          this.onTelemetryOrJobChange();
+          break;
+        case 'daily-progress':
+          this.onDailyProgress?.({
+            dailyRunId: msg.dailyRunId,
+            status: msg.status,
+            freshDiscoveredCount: msg.freshDiscoveredCount,
+            freshQualifiedCount: msg.freshQualifiedCount,
+            duplicatesSkippedCount: msg.duplicatesSkippedCount,
+            marketsProcessedCount: msg.marketsProcessedCount,
+            message: msg.message,
+          });
+          this.onTelemetryOrJobChange();
+          break;
+        case 'daily-ready-for-drafting':
+          this.onDailyReadyForDrafting?.({
+            dailyRunId: msg.dailyRunId,
+            eligibleBusinessIds: msg.eligibleBusinessIds,
+          });
           break;
         case 'shutdown-ack':
           this.logger.info('Worker acknowledged shutdown');

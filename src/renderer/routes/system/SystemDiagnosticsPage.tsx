@@ -27,6 +27,16 @@ export function SystemDiagnosticsPage() {
     refetchInterval: 1000,
   });
 
+  const updatePolicyQuery = useQuery({
+    queryKey: ['maintenance-update-policy'],
+    queryFn: () => window.buddy.maintenance.getAutoUpdatePolicy(),
+  });
+
+  const backupStatusQuery = useQuery({
+    queryKey: ['maintenance-backup-status'],
+    queryFn: () => window.buddy.maintenance.getBackupStatus(),
+  });
+
   const enqueueMutation = useMutation({
     mutationFn: () =>
       window.buddy.jobs.enqueueDummy({
@@ -56,7 +66,7 @@ export function SystemDiagnosticsPage() {
             SQLite job queue.
           </p>
         </div>
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
           <StatusBadge
             label={sandboxChecks.nodeDisabled ? 'Node Isolated' : 'Node Exposed!'}
             tone={sandboxChecks.nodeDisabled ? 'success' : 'danger'}
@@ -64,6 +74,22 @@ export function SystemDiagnosticsPage() {
           <StatusBadge
             label={sandboxChecks.hasBuddyApi ? 'Typed Preload OK' : 'Preload Missing'}
             tone={sandboxChecks.hasBuddyApi ? 'info' : 'danger'}
+          />
+          <StatusBadge
+            label={
+              updatePolicyQuery.data && !updatePolicyQuery.data.autoCheckEnabled
+                ? 'Auto-Updates: Disabled'
+                : 'Auto-Updates Policy'
+            }
+            tone="neutral"
+          />
+          <StatusBadge
+            label={
+              backupStatusQuery.data?.lastBackupAt
+                ? `Last Backup: ${new Date(backupStatusQuery.data.lastBackupAt).toLocaleDateString()}`
+                : 'No Backup Yet'
+            }
+            tone={backupStatusQuery.data?.lastBackupAt ? 'success' : 'warning'}
           />
         </div>
       </div>

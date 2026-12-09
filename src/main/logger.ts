@@ -1,9 +1,16 @@
 import pino, { type DestinationStream, type Logger, type LoggerOptions } from 'pino';
+import { redactAiSecrets } from '../core/ai/provider';
 
 export const REDACTED_PATHS = [
   'apiKey',
   '*.apiKey',
   '*.*.apiKey',
+  'groqApiKey',
+  '*.groqApiKey',
+  '*.*.groqApiKey',
+  'geminiApiKey',
+  '*.geminiApiKey',
+  '*.*.geminiApiKey',
   'token',
   '*.token',
   '*.*.token',
@@ -23,7 +30,15 @@ export const REDACTED_PATHS = [
   '*.authorization',
   '*.*.authorization',
   'headers.authorization',
+  'headers.Authorization',
   'headers.cookie',
+  "headers['x-goog-api-key']",
+  'xGoogApiKey',
+  'clientSecret',
+  '*.clientSecret',
+  'oauthCode',
+  'codeVerifier',
+  'rawMime',
 ];
 
 export interface CreateLoggerOptions {
@@ -41,6 +56,14 @@ export function createLogger(
     redact: {
       paths: REDACTED_PATHS,
       censor: '[REDACTED]',
+    },
+    hooks: {
+      logMethod(inputArgs, method) {
+        const sanitizedArgs = inputArgs.map((arg) =>
+          typeof arg === 'string' ? redactAiSecrets(arg) : arg,
+        ) as typeof inputArgs;
+        return method.apply(this, sanitizedArgs);
+      },
     },
     base: {
       pid: process.pid,

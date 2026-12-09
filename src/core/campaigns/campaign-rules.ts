@@ -1,5 +1,8 @@
 import {
   CampaignConfigSchema,
+  MVP_MAX_CAMPAIGN_CATEGORIES,
+  MVP_MAX_CAMPAIGN_LOCATIONS,
+  MVP_MAX_CAMPAIGN_TARGET_COUNT,
   type CampaignConfig,
   type CampaignRecord,
   type CampaignTemplateRecord,
@@ -7,6 +10,32 @@ import {
   type PlaybookRecord,
   type ServiceRecord,
 } from '../../shared/schemas';
+
+/**
+ * Shared pure validator enforcing MVP discovery bounds across UI, IPC, and worker.
+ */
+export function validateCampaignMvpBounds(
+  campaignName: string,
+  config: Pick<CampaignConfig, 'locations' | 'categoryCodes' | 'targetCount'>,
+): string[] {
+  const errors: string[] = [];
+  if (config.locations.length !== MVP_MAX_CAMPAIGN_LOCATIONS) {
+    errors.push(
+      `Campaign "${campaignName}" specifies ${config.locations.length} cities; MVP discovery supports ${MVP_MAX_CAMPAIGN_LOCATIONS} city per run.`,
+    );
+  }
+  if (config.categoryCodes.length < 1 || config.categoryCodes.length > MVP_MAX_CAMPAIGN_CATEGORIES) {
+    errors.push(
+      `Campaign "${campaignName}" selects ${config.categoryCodes.length} categories; MVP discovery supports 1–${MVP_MAX_CAMPAIGN_CATEGORIES} categories per run.`,
+    );
+  }
+  if (config.targetCount < 1 || config.targetCount > MVP_MAX_CAMPAIGN_TARGET_COUNT) {
+    errors.push(
+      `Campaign "${campaignName}" targetCount (${config.targetCount}) exceeds MVP limit of ${MVP_MAX_CAMPAIGN_TARGET_COUNT} businesses.`,
+    );
+  }
+  return errors;
+}
 
 /**
  * Validates that every selected category has an active definition and valid playbook,

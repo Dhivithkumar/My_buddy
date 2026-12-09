@@ -7,6 +7,7 @@ import {
   loadAllPlaybooks,
   parseAndValidatePlaybook,
 } from '../core/catalog/playbook-loader';
+import { parseDenylistDomains } from '../core/normalize/domain';
 import type {
   CategoryLoadResult,
   PlaybookLoadError,
@@ -19,6 +20,19 @@ export class CatalogDataLoader {
 
   constructor(private readonly logger: Logger) {
     this.dataDir = this.resolveDataDir();
+  }
+
+  getDataDir(): string {
+    return this.dataDir;
+  }
+
+  loadDenylistDomains(): Set<string> {
+    const denyPath = path.join(this.dataDir, 'denylist-domains.txt');
+    if (!fs.existsSync(denyPath)) {
+      this.logger.warn({ denyPath }, 'Domain denylist file not found');
+      return new Set();
+    }
+    return parseDenylistDomains(fs.readFileSync(denyPath, 'utf8'));
   }
 
   private resolveDataDir(): string {

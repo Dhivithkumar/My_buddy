@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SERVICE_PRESETS } from '../../core/catalog/service-presets';
 import { newUlid, nowIsoUtc } from '../../core/ids';
 import {
   CreateServiceInputSchema,
@@ -181,5 +182,41 @@ export class ServiceRepository {
       throw new Error(`Service "${parsed.id}" not found`);
     }
     return updated;
+  }
+
+  /**
+   * Idempotently adds or activates curated beginner service presets so new users
+   * can start searching in one click without filling forms from scratch.
+   */
+  quickAddPresets(presetCodes: readonly string[]): ServiceRecord[] {
+    const requested = new Set(presetCodes.map((c) => c.trim().toLowerCase()));
+    const presets = SERVICE_PRESETS.filter((p) => requested.has(p.code));
+    if (presets.length === 0) {
+      throw new Error('No recognized service preset codes were selected.');
+    }
+
+    const tx = this.db.transaction(() => {
+      const result: ServiceRecord[] = [];
+      for (const preset of presets) {
+        const existing = this.getByCode(preset.code);
+        if (existing) {
+          result.push(existing.active ? existing : this.setActive(existing.id, true));
+        } else {
+          result.push(
+            this.create({
+              code: preset.code,
+              name: preset.name,
+              description: preset.description,
+              priceFrom: preset.priceFrom,
+              portfolioUrls: [],
+              active: true,
+            }),
+          );
+        }
+      }
+      return result;
+    });
+
+    return tx.immediate();
   }
 }

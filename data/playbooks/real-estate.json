@@ -1,6 +1,6 @@
 {
   "categoryCode": "real-estate",
-  "version": 1,
+  "version": 2,
   "description": "Playbook for real estate agencies and property consultants focusing on listing credibility, lead capture, and local authority.",
   "signals": [
     {
@@ -31,27 +31,72 @@
       "inferredByDefault": true,
       "confidenceHint": "medium",
       "serviceCode": null,
-      "angle": "agency_credibility"
+      "angle": "agency_credibility",
+      "matchingConditions": {
+        "websiteClasses": ["NO_WEBSITE_FOUND", "WEBSITE_INACCESSIBLE"],
+        "factConditions": [
+          { "key": "no_website_found_in_checked_sources", "op": "equals", "value": true }
+        ],
+        "allowCategoryOnlyInference": true
+      },
+      "requiredFacts": [
+        { "factKey": "website_classification", "label": "Website check completed", "independentGroup": "web_check" }
+      ],
+      "missingInfoSpecs": [
+        { "field": "website_classification", "label": "Website ownership not confirmed", "checkType": "website_unconfirmed" },
+        { "field": "contact", "label": "Direct agency email or phone missing", "checkType": "contact_missing" }
+      ]
     },
     {
       "code": "real_estate_viewing_capture",
       "signalCode": "no_enquiry_capture",
       "opportunityTitle": "Add a direct callback and site-visit request flow",
       "problemSummary": "Prospective buyers researching neighborhoods may leave without submitting a viewing enquiry.",
-      "inferredByDefault": true,
+      "inferredByDefault": false,
       "confidenceHint": "medium",
       "serviceCode": null,
-      "angle": "viewing_enquiry_capture"
+      "angle": "viewing_enquiry_capture",
+      "matchingConditions": {
+        "websiteClasses": ["CONFIRMED_OFFICIAL_WEBSITE", "WEBSITE_POSSIBLY_OUTDATED"],
+        "factConditions": [
+          { "key": "has_booking_widget", "op": "equals", "value": false }
+        ],
+        "allowCategoryOnlyInference": false
+      },
+      "requiredFacts": [
+        { "factKey": "official_website_url", "label": "Confirmed official website URL", "independentGroup": "http_check" },
+        { "factKey": "has_booking_widget", "label": "Viewing/appointment flow inspection", "independentGroup": "html_signal" }
+      ],
+      "missingInfoSpecs": [
+        { "field": "has_booking_widget", "label": "Viewing enquiry form status unknown", "checkType": "fact_missing" }
+      ]
     },
     {
       "code": "real_estate_mobile_trust",
       "signalCode": "outdated_mobile_layout",
       "opportunityTitle": "Upgrade mobile layout and HTTPS security indicators",
       "problemSummary": "Clients opening property links on mobile devices may experience layout issues or security warnings.",
-      "inferredByDefault": true,
+      "inferredByDefault": false,
       "confidenceHint": "low",
       "serviceCode": null,
-      "angle": "mobile_trust_basics"
+      "angle": "mobile_trust_basics",
+      "matchingConditions": {
+        "websiteClasses": ["CONFIRMED_OFFICIAL_WEBSITE", "WEBSITE_POSSIBLY_OUTDATED"],
+        "factConditions": [
+          { "key": "outdated_signals_count", "op": "gte", "value": 1 }
+        ],
+        "allowCategoryOnlyInference": false
+      },
+      "requiredFacts": [
+        { "factKey": "outdated_signals_count", "label": "Outdated technical signals count", "independentGroup": "technical" }
+      ],
+      "optionalFacts": [
+        { "factKey": "has_viewport_meta", "label": "Mobile viewport meta tag", "independentGroup": "html_signal" },
+        { "factKey": "has_https", "label": "HTTPS transport check", "independentGroup": "http_check" }
+      ],
+      "missingInfoSpecs": [
+        { "field": "outdated_signals_count", "label": "Site mobile/HTTPS checks pending", "checkType": "fact_missing" }
+      ]
     }
   ],
   "associatedServiceCodes": [],

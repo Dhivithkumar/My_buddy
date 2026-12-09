@@ -1,0 +1,30 @@
+{
+  "single": [
+    {
+      "place_id": 12345,
+      "osm_type": "relation",
+      "osm_id": 777888,
+      "display_name": "Tiruppur, Tamil Nadu, India",
+      "boundingbox": ["11.0500", "11.1800", "77.2800", "77.4200"],
+      "address": { "city": "Tiruppur", "state": "Tamil Nadu", "country_code": "in" }
+    }
+  ],
+  "ambiguous": [
+    {
+      "place_id": 1,
+      "osm_type": "relation",
+      "osm_id": 100,
+      "display_name": "Salem, Tamil Nadu, India",
+      "boundingbox": ["11.6", "11.7", "78.1", "78.2"],
+      "address": { "city": "Salem", "country_code": "in" }
+    },
+    {
+      "place_id": 2,
+      "osm_type": "relation",
+      "osm_id": 200,
+      "display_name": "Salem, Oregon, United States",
+      "boundingbox": ["44.8", "45.0", "-123.1", "-122.9"],
+      "address": { "city": "Salem", "country_code": "us" }
+    }
+  ]
+}

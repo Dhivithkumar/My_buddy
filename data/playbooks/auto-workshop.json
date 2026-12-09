@@ -1,6 +1,6 @@
 {
   "categoryCode": "auto-workshop",
-  "version": 1,
+  "version": 2,
   "description": "Playbook for automobile repair workshops and service garages focusing on service clarity, location/hours, and quick booking.",
   "signals": [
     {
@@ -31,27 +31,72 @@
       "inferredByDefault": true,
       "confidenceHint": "medium",
       "serviceCode": null,
-      "angle": "local_driver_trust"
+      "angle": "local_driver_trust",
+      "matchingConditions": {
+        "websiteClasses": ["NO_WEBSITE_FOUND", "WEBSITE_INACCESSIBLE"],
+        "factConditions": [
+          { "key": "no_website_found_in_checked_sources", "op": "equals", "value": true }
+        ],
+        "allowCategoryOnlyInference": true
+      },
+      "requiredFacts": [
+        { "factKey": "website_classification", "label": "Website check completed", "independentGroup": "web_check" }
+      ],
+      "missingInfoSpecs": [
+        { "field": "website_classification", "label": "Website ownership not confirmed", "checkType": "website_unconfirmed" },
+        { "field": "address", "label": "Workshop location details incomplete", "checkType": "address_incomplete" }
+      ]
     },
     {
       "code": "auto_workshop_booking",
       "signalCode": "no_service_booking",
       "opportunityTitle": "Add a quick service-slot and WhatsApp/phone estimate flow",
       "problemSummary": "Vehicle owners comparing garages on mobile may prefer an instant callback or slot request.",
-      "inferredByDefault": true,
+      "inferredByDefault": false,
       "confidenceHint": "medium",
       "serviceCode": null,
-      "angle": "fast_service_booking"
+      "angle": "fast_service_booking",
+      "matchingConditions": {
+        "websiteClasses": ["CONFIRMED_OFFICIAL_WEBSITE", "WEBSITE_POSSIBLY_OUTDATED"],
+        "factConditions": [
+          { "key": "has_booking_widget", "op": "equals", "value": false }
+        ],
+        "allowCategoryOnlyInference": false
+      },
+      "requiredFacts": [
+        { "factKey": "official_website_url", "label": "Confirmed official website URL", "independentGroup": "http_check" },
+        { "factKey": "has_booking_widget", "label": "Service booking widget inspection", "independentGroup": "html_signal" }
+      ],
+      "missingInfoSpecs": [
+        { "field": "has_booking_widget", "label": "Booking functionality unknown", "checkType": "fact_missing" }
+      ]
     },
     {
       "code": "auto_workshop_mobile",
       "signalCode": "outdated_mobile_layout",
       "opportunityTitle": "Improve mobile click-to-call and HTTPS reliability",
       "problemSummary": "Drivers looking up a workshop on the road need fast loading and clear tap-to-call controls.",
-      "inferredByDefault": true,
+      "inferredByDefault": false,
       "confidenceHint": "low",
       "serviceCode": null,
-      "angle": "roadside_mobile_clarity"
+      "angle": "roadside_mobile_clarity",
+      "matchingConditions": {
+        "websiteClasses": ["CONFIRMED_OFFICIAL_WEBSITE", "WEBSITE_POSSIBLY_OUTDATED"],
+        "factConditions": [
+          { "key": "outdated_signals_count", "op": "gte", "value": 1 }
+        ],
+        "allowCategoryOnlyInference": false
+      },
+      "requiredFacts": [
+        { "factKey": "outdated_signals_count", "label": "Outdated technical signals count", "independentGroup": "technical" }
+      ],
+      "optionalFacts": [
+        { "factKey": "has_viewport_meta", "label": "Mobile viewport meta tag", "independentGroup": "html_signal" },
+        { "factKey": "has_https", "label": "HTTPS transport check", "independentGroup": "http_check" }
+      ],
+      "missingInfoSpecs": [
+        { "field": "outdated_signals_count", "label": "Mobile hygiene not yet inspected", "checkType": "fact_missing" }
+      ]
     }
   ],
   "associatedServiceCodes": [],

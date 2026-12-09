@@ -79,3 +79,31 @@ export function attachWindowSecurityGuards(
     }
   });
 }
+
+/**
+ * Validates that an external link target is strictly a safe WhatsApp wa.me link
+ * before handing it to OS shell.openExternal from the Main process.
+ */
+export function validateSafeWaMeExternalUrl(rawUrl: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl.trim());
+  } catch {
+    throw new Error('Invalid external link format.');
+  }
+
+  if (parsed.protocol !== 'https:' || parsed.hostname.toLowerCase() !== 'wa.me') {
+    throw new Error('Only https://wa.me external links may be opened from outreach scripts.');
+  }
+
+  if (!/^\/\d{7,16}$/.test(parsed.pathname)) {
+    throw new Error('WhatsApp external link must contain a valid E.164 phone number path.');
+  }
+
+  const textParam = parsed.searchParams.get('text');
+  const normalized = new URL(`https://wa.me${parsed.pathname}`);
+  if (textParam && textParam.trim().length > 0) {
+    normalized.searchParams.set('text', textParam);
+  }
+  return normalized.toString();
+}

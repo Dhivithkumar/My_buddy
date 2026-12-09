@@ -14,10 +14,12 @@ export function CampaignsListPage({
   onNewCampaign,
   onEditCampaign,
   onOpenTemplates,
+  onOpenMonitor,
 }: {
   onNewCampaign: () => void;
   onEditCampaign: (campaign: CampaignRecord) => void;
   onOpenTemplates: () => void;
+  onOpenMonitor: (campaignId: string) => void;
 }) {
   const queryClient = useQueryClient();
   const [banner, setBanner] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
@@ -107,10 +109,9 @@ export function CampaignsListPage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-white">Campaigns</h2>
+          <h2 className="text-xl font-semibold text-white">Saved Searches &amp; Campaigns</h2>
           <p className="mt-1 text-xs text-slate-400">
-            Configure and manage target campaigns. Business discovery execution will be enabled in
-            Phase 2.
+            Open an existing search to monitor discovery, check websites, or start from a template.
           </p>
         </div>
 
@@ -208,11 +209,10 @@ export function CampaignsListPage({
                     <div className="inline-flex flex-wrap justify-end gap-1.5">
                       <button
                         type="button"
-                        disabled
-                        title="Discovery execution will be available in Phase 2"
-                        className="cursor-not-allowed rounded border border-slate-800 px-2.5 py-1 text-xs text-slate-500"
+                        onClick={() => onOpenMonitor(campaign.id)}
+                        className="rounded bg-sky-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-sky-500"
                       >
-                        Run (Phase 2)
+                        Discover / Monitor
                       </button>
                       {campaign.status === 'draft' && (
                         <button

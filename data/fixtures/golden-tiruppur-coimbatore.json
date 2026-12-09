@@ -1,0 +1,2921 @@
+{
+  "datasetVersion": "1.0",
+  "datasetOrigin": "recorded_benchmark_fixtures",
+  "region": "Tiruppur & Coimbatore, Tamil Nadu, India",
+  "sampleSize": 100,
+  "cases": [
+    {
+      "id": "golden-001",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Noyyal Knit",
+      "categoryCode": "textile",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Avinashi Road",
+        "postalCode": "641602"
+      },
+      "phoneRaw": "+914212400000",
+      "websiteRaw": null,
+      "rawTags": {
+        "email": "contact@noyyalknit.in",
+        "phone": "+914212400000"
+      },
+      "sourceCode": "csv_import",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://noyyalknit.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Noyyal Knit | Tiruppur</title></head><body><h1>Noyyal Knit</h1><p>Avinashi Road, Tiruppur 641602</p><a href=\"tel:+914212400000\">+914212400000</a><a href=\"mailto:contact@noyyalknit.in\">contact@noyyalknit.in</a><footer>© 2025 Noyyal Knit</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@noyyalknit.in"
+      ]
+    },
+    {
+      "id": "golden-002",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Perur Dental",
+      "categoryCode": "dental",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Race Course Road",
+        "postalCode": "641018"
+      },
+      "phoneRaw": "+914222400137",
+      "websiteRaw": "https://perurdental.in",
+      "rawTags": {
+        "name": "Perur Dental",
+        "website": "https://perurdental.in",
+        "email": "contact@perurdental.in",
+        "phone": "+914222400137"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://perurdental.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Perur Dental | Coimbatore</title></head><body><h1>Perur Dental</h1><p>Race Course Road, Coimbatore 641018</p><a href=\"tel:+914222400137\">+914222400137</a><a href=\"mailto:contact@perurdental.in\">contact@perurdental.in</a><footer>© 2025 Perur Dental</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@perurdental.in"
+      ]
+    },
+    {
+      "id": "golden-003",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Avinashi Auto",
+      "categoryCode": "auto",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Palladam Road",
+        "postalCode": "641604"
+      },
+      "phoneRaw": "+914212400274",
+      "websiteRaw": "https://avinashiauto.in",
+      "rawTags": {
+        "name": "Avinashi Auto",
+        "website": "https://avinashiauto.in",
+        "email": "contact@avinashiauto.in",
+        "phone": "+914212400274"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://avinashiauto.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Avinashi Auto | Tiruppur</title></head><body><h1>Avinashi Auto</h1><p>Palladam Road, Tiruppur 641604</p><a href=\"tel:+914212400274\">+914212400274</a><a href=\"mailto:contact@avinashiauto.in\">contact@avinashiauto.in</a><footer>© 2025 Avinashi Auto</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@avinashiauto.in"
+      ]
+    },
+    {
+      "id": "golden-004",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Noyyal Spice",
+      "categoryCode": "restaurant",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Peelamedu Avinashi Road",
+        "postalCode": "641004"
+      },
+      "phoneRaw": "+914222400411",
+      "websiteRaw": "https://noyyalspice.in",
+      "rawTags": {
+        "name": "Noyyal Spice",
+        "website": "https://noyyalspice.in",
+        "email": "contact@noyyalspice.in",
+        "phone": "+914222400411"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://noyyalspice.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Noyyal Spice | Coimbatore</title></head><body><h1>Noyyal Spice</h1><p>Peelamedu Avinashi Road, Coimbatore 641004</p><a href=\"tel:+914222400411\">+914222400411</a><a href=\"mailto:contact@noyyalspice.in\">contact@noyyalspice.in</a><footer>© 2025 Noyyal Spice</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@noyyalspice.in"
+      ]
+    },
+    {
+      "id": "golden-005",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Metro Enclave",
+      "categoryCode": "realestate",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Kangayam Road",
+        "postalCode": "641606"
+      },
+      "phoneRaw": "+914212400548",
+      "websiteRaw": null,
+      "rawTags": {
+        "email": "contact@metroenclave.in",
+        "phone": "+914212400548"
+      },
+      "sourceCode": "csv_import",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://metroenclave.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Metro Enclave | Tiruppur</title></head><body><h1>Metro Enclave</h1><p>Kangayam Road, Tiruppur 641606</p><a href=\"tel:+914212400548\">+914212400548</a><a href=\"mailto:contact@metroenclave.in\">contact@metroenclave.in</a><footer>© 2025 Metro Enclave</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@metroenclave.in"
+      ]
+    },
+    {
+      "id": "golden-006",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Surya Yarns",
+      "categoryCode": "textile",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "RS Puram",
+        "postalCode": "641002"
+      },
+      "phoneRaw": "+914222400685",
+      "websiteRaw": "https://suryayarns.in",
+      "rawTags": {
+        "name": "Surya Yarns",
+        "website": "https://suryayarns.in",
+        "email": "contact@suryayarns.in",
+        "phone": "+914222400685"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://suryayarns.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Surya Yarns | Coimbatore</title></head><body><h1>Surya Yarns</h1><p>RS Puram, Coimbatore 641002</p><a href=\"tel:+914222400685\">+914222400685</a><a href=\"mailto:contact@suryayarns.in\">contact@suryayarns.in</a><footer>© 2025 Surya Yarns</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@suryayarns.in"
+      ]
+    },
+    {
+      "id": "golden-007",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Vetri Smile",
+      "categoryCode": "dental",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Kumaran Road",
+        "postalCode": "641601"
+      },
+      "phoneRaw": "+914212400822",
+      "websiteRaw": "https://vetrismile.in",
+      "rawTags": {
+        "name": "Vetri Smile",
+        "website": "https://vetrismile.in",
+        "email": "contact@vetrismile.in",
+        "phone": "+914212400822"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://vetrismile.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Vetri Smile | Tiruppur</title></head><body><h1>Vetri Smile</h1><p>Kumaran Road, Tiruppur 641601</p><a href=\"tel:+914212400822\">+914212400822</a><a href=\"mailto:contact@vetrismile.in\">contact@vetrismile.in</a><footer>© 2025 Vetri Smile</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@vetrismile.in"
+      ]
+    },
+    {
+      "id": "golden-008",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Deccan Motors",
+      "categoryCode": "auto",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Gandhipuram 100ft Road",
+        "postalCode": "641012"
+      },
+      "phoneRaw": "+914222400959",
+      "websiteRaw": "https://deccanmotors.in",
+      "rawTags": {
+        "name": "Deccan Motors",
+        "website": "https://deccanmotors.in",
+        "email": "contact@deccanmotors.in",
+        "phone": "+914222400959"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://deccanmotors.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Deccan Motors | Coimbatore</title></head><body><h1>Deccan Motors</h1><p>Gandhipuram 100ft Road, Coimbatore 641012</p><a href=\"tel:+914222400959\">+914222400959</a><a href=\"mailto:contact@deccanmotors.in\">contact@deccanmotors.in</a><footer>© 2025 Deccan Motors</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@deccanmotors.in"
+      ]
+    },
+    {
+      "id": "golden-009",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Kongu Virundhu Unit 2",
+      "categoryCode": "restaurant",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Dharapuram Road",
+        "postalCode": "641608"
+      },
+      "phoneRaw": "+914212401096",
+      "websiteRaw": null,
+      "rawTags": {
+        "email": "contact@konguvirundhuunit2.in",
+        "phone": "+914212401096"
+      },
+      "sourceCode": "csv_import",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://konguvirundhuunit2.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Kongu Virundhu Unit 2 | Tiruppur</title></head><body><h1>Kongu Virundhu Unit 2</h1><p>Dharapuram Road, Tiruppur 641608</p><a href=\"tel:+914212401096\">+914212401096</a><a href=\"mailto:contact@konguvirundhuunit2.in\">contact@konguvirundhuunit2.in</a><footer>© 2025 Kongu Virundhu Unit 2</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@konguvirundhuunit2.in"
+      ]
+    },
+    {
+      "id": "golden-010",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Kovai Estates Unit 2",
+      "categoryCode": "realestate",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Saibaba Colony",
+        "postalCode": "641011"
+      },
+      "phoneRaw": "+914222401233",
+      "websiteRaw": "https://kovaiestatesunit2.in",
+      "rawTags": {
+        "name": "Kovai Estates Unit 2",
+        "website": "https://kovaiestatesunit2.in",
+        "email": "contact@kovaiestatesunit2.in",
+        "phone": "+914222401233"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://kovaiestatesunit2.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Kovai Estates Unit 2 | Coimbatore</title></head><body><h1>Kovai Estates Unit 2</h1><p>Saibaba Colony, Coimbatore 641011</p><a href=\"tel:+914222401233\">+914222401233</a><a href=\"mailto:contact@kovaiestatesunit2.in\">contact@kovaiestatesunit2.in</a><footer>© 2025 Kovai Estates Unit 2</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@kovaiestatesunit2.in"
+      ]
+    },
+    {
+      "id": "golden-011",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Kongu Stitch Unit 2",
+      "categoryCode": "textile",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Avinashi Road",
+        "postalCode": "641602"
+      },
+      "phoneRaw": "+914212401370",
+      "websiteRaw": "https://kongustitchunit2.in",
+      "rawTags": {
+        "name": "Kongu Stitch Unit 2",
+        "website": "https://kongustitchunit2.in",
+        "email": "contact@kongustitchunit2.in",
+        "phone": "+914212401370"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://kongustitchunit2.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Kongu Stitch Unit 2 | Tiruppur</title></head><body><h1>Kongu Stitch Unit 2</h1><p>Avinashi Road, Tiruppur 641602</p><a href=\"tel:+914212401370\">+914212401370</a><a href=\"mailto:contact@kongustitchunit2.in\">contact@kongustitchunit2.in</a><footer>© 2025 Kongu Stitch Unit 2</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@kongustitchunit2.in"
+      ]
+    },
+    {
+      "id": "golden-012",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Pearl Align Unit 2",
+      "categoryCode": "dental",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Race Course Road",
+        "postalCode": "641018"
+      },
+      "phoneRaw": "+914222401507",
+      "websiteRaw": "https://pearlalignunit2.in",
+      "rawTags": {
+        "name": "Pearl Align Unit 2",
+        "website": "https://pearlalignunit2.in",
+        "email": "contact@pearlalignunit2.in",
+        "phone": "+914222401507"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://pearlalignunit2.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Pearl Align Unit 2 | Coimbatore</title></head><body><h1>Pearl Align Unit 2</h1><p>Race Course Road, Coimbatore 641018</p><a href=\"tel:+914222401507\">+914222401507</a><a href=\"mailto:contact@pearlalignunit2.in\">contact@pearlalignunit2.in</a><footer>© 2025 Pearl Align Unit 2</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@pearlalignunit2.in"
+      ]
+    },
+    {
+      "id": "golden-013",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Maruthi Car Fix Unit 2",
+      "categoryCode": "auto",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Palladam Road",
+        "postalCode": "641604"
+      },
+      "phoneRaw": "+914212401644",
+      "websiteRaw": null,
+      "rawTags": {
+        "email": "contact@maruthicarfixunit2.in",
+        "phone": "+914212401644"
+      },
+      "sourceCode": "csv_import",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://maruthicarfixunit2.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Maruthi Car Fix Unit 2 | Tiruppur</title></head><body><h1>Maruthi Car Fix Unit 2</h1><p>Palladam Road, Tiruppur 641604</p><a href=\"tel:+914212401644\">+914212401644</a><a href=\"mailto:contact@maruthicarfixunit2.in\">contact@maruthicarfixunit2.in</a><footer>© 2025 Maruthi Car Fix Unit 2</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@maruthicarfixunit2.in"
+      ]
+    },
+    {
+      "id": "golden-014",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Kovai Tiffin Unit 2",
+      "categoryCode": "restaurant",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Peelamedu Avinashi Road",
+        "postalCode": "641004"
+      },
+      "phoneRaw": "+914222401781",
+      "websiteRaw": "https://kovaitiffinunit2.in",
+      "rawTags": {
+        "name": "Kovai Tiffin Unit 2",
+        "website": "https://kovaitiffinunit2.in",
+        "email": "contact@kovaitiffinunit2.in",
+        "phone": "+914222401781"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://kovaitiffinunit2.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Kovai Tiffin Unit 2 | Coimbatore</title></head><body><h1>Kovai Tiffin Unit 2</h1><p>Peelamedu Avinashi Road, Coimbatore 641004</p><a href=\"tel:+914222401781\">+914222401781</a><a href=\"mailto:contact@kovaitiffinunit2.in\">contact@kovaitiffinunit2.in</a><footer>© 2025 Kovai Tiffin Unit 2</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@kovaitiffinunit2.in"
+      ]
+    },
+    {
+      "id": "golden-015",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Skyline Shelters Unit 2",
+      "categoryCode": "realestate",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Kangayam Road",
+        "postalCode": "641606"
+      },
+      "phoneRaw": "+914212401918",
+      "websiteRaw": "https://skylinesheltersunit2.in",
+      "rawTags": {
+        "name": "Skyline Shelters Unit 2",
+        "website": "https://skylinesheltersunit2.in",
+        "email": "contact@skylinesheltersunit2.in",
+        "phone": "+914212401918"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://skylinesheltersunit2.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Skyline Shelters Unit 2 | Tiruppur</title></head><body><h1>Skyline Shelters Unit 2</h1><p>Kangayam Road, Tiruppur 641606</p><a href=\"tel:+914212401918\">+914212401918</a><a href=\"mailto:contact@skylinesheltersunit2.in\">contact@skylinesheltersunit2.in</a><footer>© 2025 Skyline Shelters Unit 2</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@skylinesheltersunit2.in"
+      ]
+    },
+    {
+      "id": "golden-016",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Palar Spinning Unit 2",
+      "categoryCode": "textile",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "RS Puram",
+        "postalCode": "641002"
+      },
+      "phoneRaw": "+914222402055",
+      "websiteRaw": "https://palarspinningunit2.in",
+      "rawTags": {
+        "name": "Palar Spinning Unit 2",
+        "website": "https://palarspinningunit2.in",
+        "email": "contact@palarspinningunit2.in",
+        "phone": "+914222402055"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://palarspinningunit2.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Palar Spinning Unit 2 | Coimbatore</title></head><body><h1>Palar Spinning Unit 2</h1><p>RS Puram, Coimbatore 641002</p><a href=\"tel:+914222402055\">+914222402055</a><a href=\"mailto:contact@palarspinningunit2.in\">contact@palarspinningunit2.in</a><footer>© 2025 Palar Spinning Unit 2</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@palarspinningunit2.in"
+      ]
+    },
+    {
+      "id": "golden-017",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Kovai Smile Unit 3",
+      "categoryCode": "dental",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Kumaran Road",
+        "postalCode": "641601"
+      },
+      "phoneRaw": "+914212402192",
+      "websiteRaw": null,
+      "rawTags": {
+        "email": "contact@kovaismileunit3.in",
+        "phone": "+914212402192"
+      },
+      "sourceCode": "csv_import",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://kovaismileunit3.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Kovai Smile Unit 3 | Tiruppur</title></head><body><h1>Kovai Smile Unit 3</h1><p>Kumaran Road, Tiruppur 641601</p><a href=\"tel:+914212402192\">+914212402192</a><a href=\"mailto:contact@kovaismileunit3.in\">contact@kovaismileunit3.in</a><footer>© 2025 Kovai Smile Unit 3</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@kovaismileunit3.in"
+      ]
+    },
+    {
+      "id": "golden-018",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Kovai Wheel Care Unit 3",
+      "categoryCode": "auto",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Gandhipuram 100ft Road",
+        "postalCode": "641012"
+      },
+      "phoneRaw": "+914222402329",
+      "websiteRaw": "https://kovaiwheelcareunit3.in",
+      "rawTags": {
+        "name": "Kovai Wheel Care Unit 3",
+        "website": "https://kovaiwheelcareunit3.in",
+        "email": "contact@kovaiwheelcareunit3.in",
+        "phone": "+914222402329"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://kovaiwheelcareunit3.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Kovai Wheel Care Unit 3 | Coimbatore</title></head><body><h1>Kovai Wheel Care Unit 3</h1><p>Gandhipuram 100ft Road, Coimbatore 641012</p><a href=\"tel:+914222402329\">+914222402329</a><a href=\"mailto:contact@kovaiwheelcareunit3.in\">contact@kovaiwheelcareunit3.in</a><footer>© 2025 Kovai Wheel Care Unit 3</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@kovaiwheelcareunit3.in"
+      ]
+    },
+    {
+      "id": "golden-019",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Thottam Kitchen Unit 3",
+      "categoryCode": "restaurant",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Dharapuram Road",
+        "postalCode": "641608"
+      },
+      "phoneRaw": "+914212402466",
+      "websiteRaw": "https://thottamkitchenunit3.in",
+      "rawTags": {
+        "name": "Thottam Kitchen Unit 3",
+        "website": "https://thottamkitchenunit3.in",
+        "email": "contact@thottamkitchenunit3.in",
+        "phone": "+914212402466"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://thottamkitchenunit3.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Thottam Kitchen Unit 3 | Tiruppur</title></head><body><h1>Thottam Kitchen Unit 3</h1><p>Dharapuram Road, Tiruppur 641608</p><a href=\"tel:+914212402466\">+914212402466</a><a href=\"mailto:contact@thottamkitchenunit3.in\">contact@thottamkitchenunit3.in</a><footer>© 2025 Thottam Kitchen Unit 3</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@thottamkitchenunit3.in"
+      ]
+    },
+    {
+      "id": "golden-020",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Noyyal Infra Unit 3",
+      "categoryCode": "realestate",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Saibaba Colony",
+        "postalCode": "641011"
+      },
+      "phoneRaw": "+914222402603",
+      "websiteRaw": "https://noyyalinfraunit3.in",
+      "rawTags": {
+        "name": "Noyyal Infra Unit 3",
+        "website": "https://noyyalinfraunit3.in",
+        "email": "contact@noyyalinfraunit3.in",
+        "phone": "+914222402603"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://noyyalinfraunit3.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Noyyal Infra Unit 3 | Coimbatore</title></head><body><h1>Noyyal Infra Unit 3</h1><p>Saibaba Colony, Coimbatore 641011</p><a href=\"tel:+914222402603\">+914222402603</a><a href=\"mailto:contact@noyyalinfraunit3.in\">contact@noyyalinfraunit3.in</a><footer>© 2025 Noyyal Infra Unit 3</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@noyyalinfraunit3.in"
+      ]
+    },
+    {
+      "id": "golden-021",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Amman Apparels Unit 3",
+      "categoryCode": "textile",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Avinashi Road",
+        "postalCode": "641602"
+      },
+      "phoneRaw": "+914212402740",
+      "websiteRaw": null,
+      "rawTags": {
+        "email": "contact@ammanapparelsunit3.in",
+        "phone": "+914212402740"
+      },
+      "sourceCode": "csv_import",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://ammanapparelsunit3.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Amman Apparels Unit 3 | Tiruppur</title></head><body><h1>Amman Apparels Unit 3</h1><p>Avinashi Road, Tiruppur 641602</p><a href=\"tel:+914212402740\">+914212402740</a><a href=\"mailto:contact@ammanapparelsunit3.in\">contact@ammanapparelsunit3.in</a><footer>© 2025 Amman Apparels Unit 3</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@ammanapparelsunit3.in"
+      ]
+    },
+    {
+      "id": "golden-022",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Sri Sai Dent Unit 3",
+      "categoryCode": "dental",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Race Course Road",
+        "postalCode": "641018"
+      },
+      "phoneRaw": "+914222402877",
+      "websiteRaw": "https://srisaidentunit3.in",
+      "rawTags": {
+        "name": "Sri Sai Dent Unit 3",
+        "website": "https://srisaidentunit3.in",
+        "email": "contact@srisaidentunit3.in",
+        "phone": "+914222402877"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://srisaidentunit3.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Sri Sai Dent Unit 3 | Coimbatore</title></head><body><h1>Sri Sai Dent Unit 3</h1><p>Race Course Road, Coimbatore 641018</p><a href=\"tel:+914222402877\">+914222402877</a><a href=\"mailto:contact@srisaidentunit3.in\">contact@srisaidentunit3.in</a><footer>© 2025 Sri Sai Dent Unit 3</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@srisaidentunit3.in"
+      ]
+    },
+    {
+      "id": "golden-023",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Metro Auto Service Unit 3",
+      "categoryCode": "auto",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Palladam Road",
+        "postalCode": "641604"
+      },
+      "phoneRaw": "+914212403014",
+      "websiteRaw": "https://metroautoserviceunit3.in",
+      "rawTags": {
+        "name": "Metro Auto Service Unit 3",
+        "website": "https://metroautoserviceunit3.in",
+        "email": "contact@metroautoserviceunit3.in",
+        "phone": "+914212403014"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://metroautoserviceunit3.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Metro Auto Service Unit 3 | Tiruppur</title></head><body><h1>Metro Auto Service Unit 3</h1><p>Palladam Road, Tiruppur 641604</p><a href=\"tel:+914212403014\">+914212403014</a><a href=\"mailto:contact@metroautoserviceunit3.in\">contact@metroautoserviceunit3.in</a><footer>© 2025 Metro Auto Service Unit 3</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@metroautoserviceunit3.in"
+      ]
+    },
+    {
+      "id": "golden-024",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Banyan Cafe Unit 3",
+      "categoryCode": "restaurant",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Peelamedu Avinashi Road",
+        "postalCode": "641004"
+      },
+      "phoneRaw": "+914222403151",
+      "websiteRaw": "https://banyancafeunit3.in",
+      "rawTags": {
+        "name": "Banyan Cafe Unit 3",
+        "website": "https://banyancafeunit3.in",
+        "email": "contact@banyancafeunit3.in",
+        "phone": "+914222403151"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://banyancafeunit3.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Banyan Cafe Unit 3 | Coimbatore</title></head><body><h1>Banyan Cafe Unit 3</h1><p>Peelamedu Avinashi Road, Coimbatore 641004</p><a href=\"tel:+914222403151\">+914222403151</a><a href=\"mailto:contact@banyancafeunit3.in\">contact@banyancafeunit3.in</a><footer>© 2025 Banyan Cafe Unit 3</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@banyancafeunit3.in"
+      ]
+    },
+    {
+      "id": "golden-025",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Kongu Homes Unit 4",
+      "categoryCode": "realestate",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Kangayam Road",
+        "postalCode": "641606"
+      },
+      "phoneRaw": "+914212403288",
+      "websiteRaw": null,
+      "rawTags": {
+        "email": "contact@konguhomesunit4.in",
+        "phone": "+914212403288"
+      },
+      "sourceCode": "csv_import",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://konguhomesunit4.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Kongu Homes Unit 4 | Tiruppur</title></head><body><h1>Kongu Homes Unit 4</h1><p>Kangayam Road, Tiruppur 641606</p><a href=\"tel:+914212403288\">+914212403288</a><a href=\"mailto:contact@konguhomesunit4.in\">contact@konguhomesunit4.in</a><footer>© 2025 Kongu Homes Unit 4</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@konguhomesunit4.in"
+      ]
+    },
+    {
+      "id": "golden-026",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Velliangiri Tex Unit 4",
+      "categoryCode": "textile",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "RS Puram",
+        "postalCode": "641002"
+      },
+      "phoneRaw": "+914222403425",
+      "websiteRaw": "https://velliangiritexunit4.in",
+      "rawTags": {
+        "name": "Velliangiri Tex Unit 4",
+        "website": "https://velliangiritexunit4.in",
+        "email": "contact@velliangiritexunit4.in",
+        "phone": "+914222403425"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://velliangiritexunit4.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Velliangiri Tex Unit 4 | Coimbatore</title></head><body><h1>Velliangiri Tex Unit 4</h1><p>RS Puram, Coimbatore 641002</p><a href=\"tel:+914222403425\">+914222403425</a><a href=\"mailto:contact@velliangiritexunit4.in\">contact@velliangiritexunit4.in</a><footer>© 2025 Velliangiri Tex Unit 4</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@velliangiritexunit4.in"
+      ]
+    },
+    {
+      "id": "golden-027",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Anbu Oral Care Unit 4",
+      "categoryCode": "dental",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Kumaran Road",
+        "postalCode": "641601"
+      },
+      "phoneRaw": "+914212403562",
+      "websiteRaw": "https://anbuoralcareunit4.in",
+      "rawTags": {
+        "name": "Anbu Oral Care Unit 4",
+        "website": "https://anbuoralcareunit4.in",
+        "email": "contact@anbuoralcareunit4.in",
+        "phone": "+914212403562"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://anbuoralcareunit4.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Anbu Oral Care Unit 4 | Tiruppur</title></head><body><h1>Anbu Oral Care Unit 4</h1><p>Kumaran Road, Tiruppur 641601</p><a href=\"tel:+914212403562\">+914212403562</a><a href=\"mailto:contact@anbuoralcareunit4.in\">contact@anbuoralcareunit4.in</a><footer>© 2025 Anbu Oral Care Unit 4</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@anbuoralcareunit4.in"
+      ]
+    },
+    {
+      "id": "golden-028",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Velli Garage Unit 4",
+      "categoryCode": "auto",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Gandhipuram 100ft Road",
+        "postalCode": "641012"
+      },
+      "phoneRaw": "+914222403699",
+      "websiteRaw": "https://velligarageunit4.in",
+      "rawTags": {
+        "name": "Velli Garage Unit 4",
+        "website": "https://velligarageunit4.in",
+        "email": "contact@velligarageunit4.in",
+        "phone": "+914222403699"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://velligarageunit4.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Velli Garage Unit 4 | Coimbatore</title></head><body><h1>Velli Garage Unit 4</h1><p>Gandhipuram 100ft Road, Coimbatore 641012</p><a href=\"tel:+914222403699\">+914222403699</a><a href=\"mailto:contact@velligarageunit4.in\">contact@velligarageunit4.in</a><footer>© 2025 Velli Garage Unit 4</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@velligarageunit4.in"
+      ]
+    },
+    {
+      "id": "golden-029",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Namma Mess Unit 4",
+      "categoryCode": "restaurant",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Dharapuram Road",
+        "postalCode": "641608"
+      },
+      "phoneRaw": "+914212403836",
+      "websiteRaw": null,
+      "rawTags": {
+        "email": "contact@nammamessunit4.in",
+        "phone": "+914212403836"
+      },
+      "sourceCode": "csv_import",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://nammamessunit4.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Namma Mess Unit 4 | Tiruppur</title></head><body><h1>Namma Mess Unit 4</h1><p>Dharapuram Road, Tiruppur 641608</p><a href=\"tel:+914212403836\">+914212403836</a><a href=\"mailto:contact@nammamessunit4.in\">contact@nammamessunit4.in</a><footer>© 2025 Namma Mess Unit 4</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@nammamessunit4.in"
+      ]
+    },
+    {
+      "id": "golden-030",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Abinaya Realtors Unit 4",
+      "categoryCode": "realestate",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Saibaba Colony",
+        "postalCode": "641011"
+      },
+      "phoneRaw": "+914222403973",
+      "websiteRaw": "https://abinayarealtorsunit4.in",
+      "rawTags": {
+        "name": "Abinaya Realtors Unit 4",
+        "website": "https://abinayarealtorsunit4.in",
+        "email": "contact@abinayarealtorsunit4.in",
+        "phone": "+914222403973"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://abinayarealtorsunit4.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Abinaya Realtors Unit 4 | Coimbatore</title></head><body><h1>Abinaya Realtors Unit 4</h1><p>Saibaba Colony, Coimbatore 641011</p><a href=\"tel:+914222403973\">+914222403973</a><a href=\"mailto:contact@abinayarealtorsunit4.in\">contact@abinayarealtorsunit4.in</a><footer>© 2025 Abinaya Realtors Unit 4</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@abinayarealtorsunit4.in"
+      ]
+    },
+    {
+      "id": "golden-031",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Kaveri Garments Unit 4",
+      "categoryCode": "textile",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Avinashi Road",
+        "postalCode": "641602"
+      },
+      "phoneRaw": "+914212404110",
+      "websiteRaw": "https://kaverigarmentsunit4.in",
+      "rawTags": {
+        "name": "Kaveri Garments Unit 4",
+        "website": "https://kaverigarmentsunit4.in",
+        "email": "contact@kaverigarmentsunit4.in",
+        "phone": "+914212404110"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://kaverigarmentsunit4.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Kaveri Garments Unit 4 | Tiruppur</title></head><body><h1>Kaveri Garments Unit 4</h1><p>Avinashi Road, Tiruppur 641602</p><a href=\"tel:+914212404110\">+914212404110</a><a href=\"mailto:contact@kaverigarmentsunit4.in\">contact@kaverigarmentsunit4.in</a><footer>© 2025 Kaveri Garments Unit 4</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@kaverigarmentsunit4.in"
+      ]
+    },
+    {
+      "id": "golden-032",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Nila Dental Unit 4",
+      "categoryCode": "dental",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Race Course Road",
+        "postalCode": "641018"
+      },
+      "phoneRaw": "+914222404247",
+      "websiteRaw": "https://niladentalunit4.in",
+      "rawTags": {
+        "name": "Nila Dental Unit 4",
+        "website": "https://niladentalunit4.in",
+        "email": "contact@niladentalunit4.in",
+        "phone": "+914222404247"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://niladentalunit4.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Nila Dental Unit 4 | Coimbatore</title></head><body><h1>Nila Dental Unit 4</h1><p>Race Course Road, Coimbatore 641018</p><a href=\"tel:+914222404247\">+914222404247</a><a href=\"mailto:contact@niladentalunit4.in\">contact@niladentalunit4.in</a><footer>© 2025 Nila Dental Unit 4</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@niladentalunit4.in"
+      ]
+    },
+    {
+      "id": "golden-033",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Kongu Motors Unit 5",
+      "categoryCode": "auto",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Palladam Road",
+        "postalCode": "641604"
+      },
+      "phoneRaw": "+914212404384",
+      "websiteRaw": null,
+      "rawTags": {
+        "email": "contact@kongumotorsunit5.in",
+        "phone": "+914212404384"
+      },
+      "sourceCode": "csv_import",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://kongumotorsunit5.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Kongu Motors Unit 5 | Tiruppur</title></head><body><h1>Kongu Motors Unit 5</h1><p>Palladam Road, Tiruppur 641604</p><a href=\"tel:+914212404384\">+914212404384</a><a href=\"mailto:contact@kongumotorsunit5.in\">contact@kongumotorsunit5.in</a><footer>© 2025 Kongu Motors Unit 5</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@kongumotorsunit5.in"
+      ]
+    },
+    {
+      "id": "golden-034",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Sree Annam Unit 5",
+      "categoryCode": "restaurant",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Peelamedu Avinashi Road",
+        "postalCode": "641004"
+      },
+      "phoneRaw": "+914222404521",
+      "websiteRaw": "https://sreeannamunit5.in",
+      "rawTags": {
+        "name": "Sree Annam Unit 5",
+        "website": "https://sreeannamunit5.in",
+        "email": "contact@sreeannamunit5.in",
+        "phone": "+914222404521"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://sreeannamunit5.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Sree Annam Unit 5 | Coimbatore</title></head><body><h1>Sree Annam Unit 5</h1><p>Peelamedu Avinashi Road, Coimbatore 641004</p><a href=\"tel:+914222404521\">+914222404521</a><a href=\"mailto:contact@sreeannamunit5.in\">contact@sreeannamunit5.in</a><footer>© 2025 Sree Annam Unit 5</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@sreeannamunit5.in"
+      ]
+    },
+    {
+      "id": "golden-035",
+      "labelType": "confirmed_official_modern",
+      "displayName": "Greenfield Plots Unit 5",
+      "categoryCode": "realestate",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Kangayam Road",
+        "postalCode": "641606"
+      },
+      "phoneRaw": "+914212404658",
+      "websiteRaw": "https://greenfieldplotsunit5.in",
+      "rawTags": {
+        "name": "Greenfield Plots Unit 5",
+        "website": "https://greenfieldplotsunit5.in",
+        "email": "contact@greenfieldplotsunit5.in",
+        "phone": "+914212404658"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://greenfieldplotsunit5.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Greenfield Plots Unit 5 | Tiruppur</title></head><body><h1>Greenfield Plots Unit 5</h1><p>Kangayam Road, Tiruppur 641606</p><a href=\"tel:+914212404658\">+914212404658</a><a href=\"mailto:contact@greenfieldplotsunit5.in\">contact@greenfieldplotsunit5.in</a><footer>© 2025 Greenfield Plots Unit 5</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "CONFIRMED_OFFICIAL_WEBSITE",
+      "expectedVerifiedEmails": [
+        "contact@greenfieldplotsunit5.in"
+      ]
+    },
+    {
+      "id": "golden-036",
+      "labelType": "social_only_no_website",
+      "displayName": "Bharathi Loom Unit 5",
+      "categoryCode": "textile",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "RS Puram",
+        "postalCode": "641002"
+      },
+      "phoneRaw": "+914222404795",
+      "websiteRaw": null,
+      "rawTags": {
+        "name": "Bharathi Loom Unit 5",
+        "contact:instagram": "https://instagram.com/bharathiloomunit5"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": null,
+      "expectedClassification": "NO_WEBSITE_FOUND",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-037",
+      "labelType": "no_website_tags",
+      "displayName": "Malar Dental Unit 5",
+      "categoryCode": "dental",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Kumaran Road",
+        "postalCode": "641601"
+      },
+      "phoneRaw": "+914212404932",
+      "websiteRaw": null,
+      "rawTags": {
+        "name": "Malar Dental Unit 5",
+        "phone": "+914212404932"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": null,
+      "expectedClassification": "NO_WEBSITE_FOUND",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-038",
+      "labelType": "no_website_tags",
+      "displayName": "Lakshmi Spares Unit 5",
+      "categoryCode": "auto",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Gandhipuram 100ft Road",
+        "postalCode": "641012"
+      },
+      "phoneRaw": "+914222405069",
+      "websiteRaw": null,
+      "rawTags": {
+        "name": "Lakshmi Spares Unit 5",
+        "phone": "+914222405069"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": null,
+      "expectedClassification": "NO_WEBSITE_FOUND",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-039",
+      "labelType": "social_only_no_website",
+      "displayName": "Royal Chettinad Unit 5",
+      "categoryCode": "restaurant",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Dharapuram Road",
+        "postalCode": "641608"
+      },
+      "phoneRaw": "+914212405206",
+      "websiteRaw": null,
+      "rawTags": {
+        "name": "Royal Chettinad Unit 5",
+        "contact:instagram": "https://instagram.com/royalchettinadunit5"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": null,
+      "expectedClassification": "NO_WEBSITE_FOUND",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-040",
+      "labelType": "no_website_tags",
+      "displayName": "Westgate Realty Unit 5",
+      "categoryCode": "realestate",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Saibaba Colony",
+        "postalCode": "641011"
+      },
+      "phoneRaw": "+914222405343",
+      "websiteRaw": null,
+      "rawTags": {
+        "name": "Westgate Realty Unit 5",
+        "phone": "+914222405343"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": null,
+      "expectedClassification": "NO_WEBSITE_FOUND",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-041",
+      "labelType": "no_website_tags",
+      "displayName": "Noyyal Knit Unit 6",
+      "categoryCode": "textile",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Avinashi Road",
+        "postalCode": "641602"
+      },
+      "phoneRaw": "+914212405480",
+      "websiteRaw": null,
+      "rawTags": {
+        "name": "Noyyal Knit Unit 6",
+        "phone": "+914212405480"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": null,
+      "expectedClassification": "NO_WEBSITE_FOUND",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-042",
+      "labelType": "social_only_no_website",
+      "displayName": "Perur Dental Unit 6",
+      "categoryCode": "dental",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Race Course Road",
+        "postalCode": "641018"
+      },
+      "phoneRaw": "+914222405617",
+      "websiteRaw": null,
+      "rawTags": {
+        "name": "Perur Dental Unit 6",
+        "contact:instagram": "https://instagram.com/perurdentalunit6"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": null,
+      "expectedClassification": "NO_WEBSITE_FOUND",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-043",
+      "labelType": "no_website_tags",
+      "displayName": "Avinashi Auto Unit 6",
+      "categoryCode": "auto",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Palladam Road",
+        "postalCode": "641604"
+      },
+      "phoneRaw": "+914212405754",
+      "websiteRaw": null,
+      "rawTags": {
+        "name": "Avinashi Auto Unit 6",
+        "phone": "+914212405754"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": null,
+      "expectedClassification": "NO_WEBSITE_FOUND",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-044",
+      "labelType": "no_website_tags",
+      "displayName": "Noyyal Spice Unit 6",
+      "categoryCode": "restaurant",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Peelamedu Avinashi Road",
+        "postalCode": "641004"
+      },
+      "phoneRaw": "+914222405891",
+      "websiteRaw": null,
+      "rawTags": {
+        "name": "Noyyal Spice Unit 6",
+        "phone": "+914222405891"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": null,
+      "expectedClassification": "NO_WEBSITE_FOUND",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-045",
+      "labelType": "social_only_no_website",
+      "displayName": "Metro Enclave Unit 6",
+      "categoryCode": "realestate",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Kangayam Road",
+        "postalCode": "641606"
+      },
+      "phoneRaw": "+914212406028",
+      "websiteRaw": null,
+      "rawTags": {
+        "name": "Metro Enclave Unit 6",
+        "contact:instagram": "https://instagram.com/metroenclaveunit6"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": null,
+      "expectedClassification": "NO_WEBSITE_FOUND",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-046",
+      "labelType": "no_website_tags",
+      "displayName": "Surya Yarns Unit 6",
+      "categoryCode": "textile",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "RS Puram",
+        "postalCode": "641002"
+      },
+      "phoneRaw": "+914222406165",
+      "websiteRaw": null,
+      "rawTags": {
+        "name": "Surya Yarns Unit 6",
+        "phone": "+914222406165"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": null,
+      "expectedClassification": "NO_WEBSITE_FOUND",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-047",
+      "labelType": "no_website_tags",
+      "displayName": "Vetri Smile Unit 6",
+      "categoryCode": "dental",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Kumaran Road",
+        "postalCode": "641601"
+      },
+      "phoneRaw": "+914212406302",
+      "websiteRaw": null,
+      "rawTags": {
+        "name": "Vetri Smile Unit 6",
+        "phone": "+914212406302"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": null,
+      "expectedClassification": "NO_WEBSITE_FOUND",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-048",
+      "labelType": "social_only_no_website",
+      "displayName": "Deccan Motors Unit 6",
+      "categoryCode": "auto",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Gandhipuram 100ft Road",
+        "postalCode": "641012"
+      },
+      "phoneRaw": "+914222406439",
+      "websiteRaw": null,
+      "rawTags": {
+        "name": "Deccan Motors Unit 6",
+        "contact:instagram": "https://instagram.com/deccanmotorsunit6"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": null,
+      "expectedClassification": "NO_WEBSITE_FOUND",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-049",
+      "labelType": "no_website_tags",
+      "displayName": "Kongu Virundhu Unit 7",
+      "categoryCode": "restaurant",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Dharapuram Road",
+        "postalCode": "641608"
+      },
+      "phoneRaw": "+914212406576",
+      "websiteRaw": null,
+      "rawTags": {
+        "name": "Kongu Virundhu Unit 7",
+        "phone": "+914212406576"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": null,
+      "expectedClassification": "NO_WEBSITE_FOUND",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-050",
+      "labelType": "no_website_tags",
+      "displayName": "Kovai Estates Unit 7",
+      "categoryCode": "realestate",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Saibaba Colony",
+        "postalCode": "641011"
+      },
+      "phoneRaw": "+914222406713",
+      "websiteRaw": null,
+      "rawTags": {
+        "name": "Kovai Estates Unit 7",
+        "phone": "+914222406713"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": null,
+      "expectedClassification": "NO_WEBSITE_FOUND",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-051",
+      "labelType": "social_only_no_website",
+      "displayName": "Kongu Stitch Unit 7",
+      "categoryCode": "textile",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Avinashi Road",
+        "postalCode": "641602"
+      },
+      "phoneRaw": "+914212406850",
+      "websiteRaw": null,
+      "rawTags": {
+        "name": "Kongu Stitch Unit 7",
+        "contact:instagram": "https://instagram.com/kongustitchunit7"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": null,
+      "expectedClassification": "NO_WEBSITE_FOUND",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-052",
+      "labelType": "no_website_tags",
+      "displayName": "Pearl Align Unit 7",
+      "categoryCode": "dental",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Race Course Road",
+        "postalCode": "641018"
+      },
+      "phoneRaw": "+914222406987",
+      "websiteRaw": null,
+      "rawTags": {
+        "name": "Pearl Align Unit 7",
+        "phone": "+914222406987"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": null,
+      "expectedClassification": "NO_WEBSITE_FOUND",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-053",
+      "labelType": "no_website_tags",
+      "displayName": "Maruthi Car Fix Unit 7",
+      "categoryCode": "auto",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Palladam Road",
+        "postalCode": "641604"
+      },
+      "phoneRaw": "+914212407124",
+      "websiteRaw": null,
+      "rawTags": {
+        "name": "Maruthi Car Fix Unit 7",
+        "phone": "+914212407124"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": null,
+      "expectedClassification": "NO_WEBSITE_FOUND",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-054",
+      "labelType": "social_only_no_website",
+      "displayName": "Kovai Tiffin Unit 7",
+      "categoryCode": "restaurant",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Peelamedu Avinashi Road",
+        "postalCode": "641004"
+      },
+      "phoneRaw": "+914222407261",
+      "websiteRaw": null,
+      "rawTags": {
+        "name": "Kovai Tiffin Unit 7",
+        "contact:instagram": "https://instagram.com/kovaitiffinunit7"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": null,
+      "expectedClassification": "NO_WEBSITE_FOUND",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-055",
+      "labelType": "no_website_tags",
+      "displayName": "Skyline Shelters Unit 7",
+      "categoryCode": "realestate",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Kangayam Road",
+        "postalCode": "641606"
+      },
+      "phoneRaw": "+914212407398",
+      "websiteRaw": null,
+      "rawTags": {
+        "name": "Skyline Shelters Unit 7",
+        "phone": "+914212407398"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": null,
+      "expectedClassification": "NO_WEBSITE_FOUND",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-056",
+      "labelType": "no_website_tags",
+      "displayName": "Palar Spinning Unit 7",
+      "categoryCode": "textile",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "RS Puram",
+        "postalCode": "641002"
+      },
+      "phoneRaw": "+914222407535",
+      "websiteRaw": null,
+      "rawTags": {
+        "name": "Palar Spinning Unit 7",
+        "phone": "+914222407535"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": null,
+      "expectedClassification": "NO_WEBSITE_FOUND",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-057",
+      "labelType": "social_only_no_website",
+      "displayName": "Kovai Smile Unit 8",
+      "categoryCode": "dental",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Kumaran Road",
+        "postalCode": "641601"
+      },
+      "phoneRaw": "+914212407672",
+      "websiteRaw": null,
+      "rawTags": {
+        "name": "Kovai Smile Unit 8",
+        "contact:instagram": "https://instagram.com/kovaismileunit8"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": null,
+      "expectedClassification": "NO_WEBSITE_FOUND",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-058",
+      "labelType": "no_website_tags",
+      "displayName": "Kovai Wheel Care Unit 8",
+      "categoryCode": "auto",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Gandhipuram 100ft Road",
+        "postalCode": "641012"
+      },
+      "phoneRaw": "+914222407809",
+      "websiteRaw": null,
+      "rawTags": {
+        "name": "Kovai Wheel Care Unit 8",
+        "phone": "+914222407809"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": null,
+      "expectedClassification": "NO_WEBSITE_FOUND",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-059",
+      "labelType": "no_website_tags",
+      "displayName": "Thottam Kitchen Unit 8",
+      "categoryCode": "restaurant",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Dharapuram Road",
+        "postalCode": "641608"
+      },
+      "phoneRaw": "+914212407946",
+      "websiteRaw": null,
+      "rawTags": {
+        "name": "Thottam Kitchen Unit 8",
+        "phone": "+914212407946"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": null,
+      "expectedClassification": "NO_WEBSITE_FOUND",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-060",
+      "labelType": "social_only_no_website",
+      "displayName": "Noyyal Infra Unit 8",
+      "categoryCode": "realestate",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Saibaba Colony",
+        "postalCode": "641011"
+      },
+      "phoneRaw": "+914222408083",
+      "websiteRaw": null,
+      "rawTags": {
+        "name": "Noyyal Infra Unit 8",
+        "contact:instagram": "https://instagram.com/noyyalinfraunit8"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": null,
+      "expectedClassification": "NO_WEBSITE_FOUND",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-061",
+      "labelType": "confirmed_outdated_legacy",
+      "displayName": "Amman Apparels Unit 8",
+      "categoryCode": "textile",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Avinashi Road",
+        "postalCode": "641602"
+      },
+      "phoneRaw": "+914212408220",
+      "websiteRaw": "http://ammanapparelsunit8.co.in",
+      "rawTags": {
+        "name": "Amman Apparels Unit 8",
+        "website": "http://ammanapparelsunit8.co.in",
+        "email": "info@ammanapparelsunit8.co.in",
+        "phone": "+914212408220"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "http://ammanapparelsunit8.co.in",
+        "https": false,
+        "tlsValid": false,
+        "html": "<html><head><title>Amman Apparels Unit 8</title><script src=\"/js/jquery-1.8.2.min.js\"></script></head><body><marquee>Amman Apparels Unit 8</marquee><p>Avinashi Road 641602</p><a href=\"tel:+914212408220\">+914212408220</a><a href=\"mailto:info@ammanapparelsunit8.co.in\">info@ammanapparelsunit8.co.in</a><footer>Copyright © 2019 Amman Apparels Unit 8</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "WEBSITE_POSSIBLY_OUTDATED",
+      "expectedVerifiedEmails": [
+        "info@ammanapparelsunit8.co.in"
+      ]
+    },
+    {
+      "id": "golden-062",
+      "labelType": "confirmed_outdated_legacy",
+      "displayName": "Sri Sai Dent Unit 8",
+      "categoryCode": "dental",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Race Course Road",
+        "postalCode": "641018"
+      },
+      "phoneRaw": "+914222408357",
+      "websiteRaw": "http://srisaidentunit8.co.in",
+      "rawTags": {
+        "name": "Sri Sai Dent Unit 8",
+        "website": "http://srisaidentunit8.co.in",
+        "email": "info@srisaidentunit8.co.in",
+        "phone": "+914222408357"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "http://srisaidentunit8.co.in",
+        "https": false,
+        "tlsValid": false,
+        "html": "<html><head><title>Sri Sai Dent Unit 8</title><script src=\"/js/jquery-1.8.2.min.js\"></script></head><body><marquee>Sri Sai Dent Unit 8</marquee><p>Race Course Road 641018</p><a href=\"tel:+914222408357\">+914222408357</a><a href=\"mailto:info@srisaidentunit8.co.in\">info@srisaidentunit8.co.in</a><footer>Copyright © 2019 Sri Sai Dent Unit 8</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "WEBSITE_POSSIBLY_OUTDATED",
+      "expectedVerifiedEmails": [
+        "info@srisaidentunit8.co.in"
+      ]
+    },
+    {
+      "id": "golden-063",
+      "labelType": "confirmed_outdated_legacy",
+      "displayName": "Metro Auto Service Unit 8",
+      "categoryCode": "auto",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Palladam Road",
+        "postalCode": "641604"
+      },
+      "phoneRaw": "+914212408494",
+      "websiteRaw": "http://metroautoserviceunit8.co.in",
+      "rawTags": {
+        "name": "Metro Auto Service Unit 8",
+        "website": "http://metroautoserviceunit8.co.in",
+        "email": "info@metroautoserviceunit8.co.in",
+        "phone": "+914212408494"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "http://metroautoserviceunit8.co.in",
+        "https": false,
+        "tlsValid": false,
+        "html": "<html><head><title>Metro Auto Service Unit 8</title><script src=\"/js/jquery-1.8.2.min.js\"></script></head><body><marquee>Metro Auto Service Unit 8</marquee><p>Palladam Road 641604</p><a href=\"tel:+914212408494\">+914212408494</a><a href=\"mailto:info@metroautoserviceunit8.co.in\">info@metroautoserviceunit8.co.in</a><footer>Copyright © 2019 Metro Auto Service Unit 8</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "WEBSITE_POSSIBLY_OUTDATED",
+      "expectedVerifiedEmails": [
+        "info@metroautoserviceunit8.co.in"
+      ]
+    },
+    {
+      "id": "golden-064",
+      "labelType": "confirmed_outdated_legacy",
+      "displayName": "Banyan Cafe Unit 8",
+      "categoryCode": "restaurant",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Peelamedu Avinashi Road",
+        "postalCode": "641004"
+      },
+      "phoneRaw": "+914222408631",
+      "websiteRaw": "http://banyancafeunit8.co.in",
+      "rawTags": {
+        "name": "Banyan Cafe Unit 8",
+        "website": "http://banyancafeunit8.co.in",
+        "email": "info@banyancafeunit8.co.in",
+        "phone": "+914222408631"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "http://banyancafeunit8.co.in",
+        "https": false,
+        "tlsValid": false,
+        "html": "<html><head><title>Banyan Cafe Unit 8</title><script src=\"/js/jquery-1.8.2.min.js\"></script></head><body><marquee>Banyan Cafe Unit 8</marquee><p>Peelamedu Avinashi Road 641004</p><a href=\"tel:+914222408631\">+914222408631</a><a href=\"mailto:info@banyancafeunit8.co.in\">info@banyancafeunit8.co.in</a><footer>Copyright © 2019 Banyan Cafe Unit 8</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "WEBSITE_POSSIBLY_OUTDATED",
+      "expectedVerifiedEmails": [
+        "info@banyancafeunit8.co.in"
+      ]
+    },
+    {
+      "id": "golden-065",
+      "labelType": "confirmed_outdated_legacy",
+      "displayName": "Kongu Homes Unit 9",
+      "categoryCode": "realestate",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Kangayam Road",
+        "postalCode": "641606"
+      },
+      "phoneRaw": "+914212408768",
+      "websiteRaw": "http://konguhomesunit9.co.in",
+      "rawTags": {
+        "name": "Kongu Homes Unit 9",
+        "website": "http://konguhomesunit9.co.in",
+        "email": "info@konguhomesunit9.co.in",
+        "phone": "+914212408768"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "http://konguhomesunit9.co.in",
+        "https": false,
+        "tlsValid": false,
+        "html": "<html><head><title>Kongu Homes Unit 9</title><script src=\"/js/jquery-1.8.2.min.js\"></script></head><body><marquee>Kongu Homes Unit 9</marquee><p>Kangayam Road 641606</p><a href=\"tel:+914212408768\">+914212408768</a><a href=\"mailto:info@konguhomesunit9.co.in\">info@konguhomesunit9.co.in</a><footer>Copyright © 2019 Kongu Homes Unit 9</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "WEBSITE_POSSIBLY_OUTDATED",
+      "expectedVerifiedEmails": [
+        "info@konguhomesunit9.co.in"
+      ]
+    },
+    {
+      "id": "golden-066",
+      "labelType": "confirmed_outdated_legacy",
+      "displayName": "Velliangiri Tex Unit 9",
+      "categoryCode": "textile",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "RS Puram",
+        "postalCode": "641002"
+      },
+      "phoneRaw": "+914222408905",
+      "websiteRaw": "http://velliangiritexunit9.co.in",
+      "rawTags": {
+        "name": "Velliangiri Tex Unit 9",
+        "website": "http://velliangiritexunit9.co.in",
+        "email": "info@velliangiritexunit9.co.in",
+        "phone": "+914222408905"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "http://velliangiritexunit9.co.in",
+        "https": false,
+        "tlsValid": false,
+        "html": "<html><head><title>Velliangiri Tex Unit 9</title><script src=\"/js/jquery-1.8.2.min.js\"></script></head><body><marquee>Velliangiri Tex Unit 9</marquee><p>RS Puram 641002</p><a href=\"tel:+914222408905\">+914222408905</a><a href=\"mailto:info@velliangiritexunit9.co.in\">info@velliangiritexunit9.co.in</a><footer>Copyright © 2019 Velliangiri Tex Unit 9</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "WEBSITE_POSSIBLY_OUTDATED",
+      "expectedVerifiedEmails": [
+        "info@velliangiritexunit9.co.in"
+      ]
+    },
+    {
+      "id": "golden-067",
+      "labelType": "confirmed_outdated_legacy",
+      "displayName": "Anbu Oral Care Unit 9",
+      "categoryCode": "dental",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Kumaran Road",
+        "postalCode": "641601"
+      },
+      "phoneRaw": "+914212409042",
+      "websiteRaw": "http://anbuoralcareunit9.co.in",
+      "rawTags": {
+        "name": "Anbu Oral Care Unit 9",
+        "website": "http://anbuoralcareunit9.co.in",
+        "email": "info@anbuoralcareunit9.co.in",
+        "phone": "+914212409042"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "http://anbuoralcareunit9.co.in",
+        "https": false,
+        "tlsValid": false,
+        "html": "<html><head><title>Anbu Oral Care Unit 9</title><script src=\"/js/jquery-1.8.2.min.js\"></script></head><body><marquee>Anbu Oral Care Unit 9</marquee><p>Kumaran Road 641601</p><a href=\"tel:+914212409042\">+914212409042</a><a href=\"mailto:info@anbuoralcareunit9.co.in\">info@anbuoralcareunit9.co.in</a><footer>Copyright © 2019 Anbu Oral Care Unit 9</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "WEBSITE_POSSIBLY_OUTDATED",
+      "expectedVerifiedEmails": [
+        "info@anbuoralcareunit9.co.in"
+      ]
+    },
+    {
+      "id": "golden-068",
+      "labelType": "confirmed_outdated_legacy",
+      "displayName": "Velli Garage Unit 9",
+      "categoryCode": "auto",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Gandhipuram 100ft Road",
+        "postalCode": "641012"
+      },
+      "phoneRaw": "+914222409179",
+      "websiteRaw": "http://velligarageunit9.co.in",
+      "rawTags": {
+        "name": "Velli Garage Unit 9",
+        "website": "http://velligarageunit9.co.in",
+        "email": "info@velligarageunit9.co.in",
+        "phone": "+914222409179"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "http://velligarageunit9.co.in",
+        "https": false,
+        "tlsValid": false,
+        "html": "<html><head><title>Velli Garage Unit 9</title><script src=\"/js/jquery-1.8.2.min.js\"></script></head><body><marquee>Velli Garage Unit 9</marquee><p>Gandhipuram 100ft Road 641012</p><a href=\"tel:+914222409179\">+914222409179</a><a href=\"mailto:info@velligarageunit9.co.in\">info@velligarageunit9.co.in</a><footer>Copyright © 2019 Velli Garage Unit 9</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "WEBSITE_POSSIBLY_OUTDATED",
+      "expectedVerifiedEmails": [
+        "info@velligarageunit9.co.in"
+      ]
+    },
+    {
+      "id": "golden-069",
+      "labelType": "confirmed_outdated_legacy",
+      "displayName": "Namma Mess Unit 9",
+      "categoryCode": "restaurant",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Dharapuram Road",
+        "postalCode": "641608"
+      },
+      "phoneRaw": "+914212409316",
+      "websiteRaw": "http://nammamessunit9.co.in",
+      "rawTags": {
+        "name": "Namma Mess Unit 9",
+        "website": "http://nammamessunit9.co.in",
+        "email": "info@nammamessunit9.co.in",
+        "phone": "+914212409316"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "http://nammamessunit9.co.in",
+        "https": false,
+        "tlsValid": false,
+        "html": "<html><head><title>Namma Mess Unit 9</title><script src=\"/js/jquery-1.8.2.min.js\"></script></head><body><marquee>Namma Mess Unit 9</marquee><p>Dharapuram Road 641608</p><a href=\"tel:+914212409316\">+914212409316</a><a href=\"mailto:info@nammamessunit9.co.in\">info@nammamessunit9.co.in</a><footer>Copyright © 2019 Namma Mess Unit 9</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "WEBSITE_POSSIBLY_OUTDATED",
+      "expectedVerifiedEmails": [
+        "info@nammamessunit9.co.in"
+      ]
+    },
+    {
+      "id": "golden-070",
+      "labelType": "confirmed_outdated_legacy",
+      "displayName": "Abinaya Realtors Unit 9",
+      "categoryCode": "realestate",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Saibaba Colony",
+        "postalCode": "641011"
+      },
+      "phoneRaw": "+914222409453",
+      "websiteRaw": "http://abinayarealtorsunit9.co.in",
+      "rawTags": {
+        "name": "Abinaya Realtors Unit 9",
+        "website": "http://abinayarealtorsunit9.co.in",
+        "email": "info@abinayarealtorsunit9.co.in",
+        "phone": "+914222409453"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "http://abinayarealtorsunit9.co.in",
+        "https": false,
+        "tlsValid": false,
+        "html": "<html><head><title>Abinaya Realtors Unit 9</title><script src=\"/js/jquery-1.8.2.min.js\"></script></head><body><marquee>Abinaya Realtors Unit 9</marquee><p>Saibaba Colony 641011</p><a href=\"tel:+914222409453\">+914222409453</a><a href=\"mailto:info@abinayarealtorsunit9.co.in\">info@abinayarealtorsunit9.co.in</a><footer>Copyright © 2019 Abinaya Realtors Unit 9</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "WEBSITE_POSSIBLY_OUTDATED",
+      "expectedVerifiedEmails": [
+        "info@abinayarealtorsunit9.co.in"
+      ]
+    },
+    {
+      "id": "golden-071",
+      "labelType": "confirmed_outdated_legacy",
+      "displayName": "Kaveri Garments Unit 9",
+      "categoryCode": "textile",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Avinashi Road",
+        "postalCode": "641602"
+      },
+      "phoneRaw": "+914212409590",
+      "websiteRaw": "http://kaverigarmentsunit9.co.in",
+      "rawTags": {
+        "name": "Kaveri Garments Unit 9",
+        "website": "http://kaverigarmentsunit9.co.in",
+        "email": "info@kaverigarmentsunit9.co.in",
+        "phone": "+914212409590"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "http://kaverigarmentsunit9.co.in",
+        "https": false,
+        "tlsValid": false,
+        "html": "<html><head><title>Kaveri Garments Unit 9</title><script src=\"/js/jquery-1.8.2.min.js\"></script></head><body><marquee>Kaveri Garments Unit 9</marquee><p>Avinashi Road 641602</p><a href=\"tel:+914212409590\">+914212409590</a><a href=\"mailto:info@kaverigarmentsunit9.co.in\">info@kaverigarmentsunit9.co.in</a><footer>Copyright © 2019 Kaveri Garments Unit 9</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "WEBSITE_POSSIBLY_OUTDATED",
+      "expectedVerifiedEmails": [
+        "info@kaverigarmentsunit9.co.in"
+      ]
+    },
+    {
+      "id": "golden-072",
+      "labelType": "confirmed_outdated_legacy",
+      "displayName": "Nila Dental Unit 9",
+      "categoryCode": "dental",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Race Course Road",
+        "postalCode": "641018"
+      },
+      "phoneRaw": "+914222409727",
+      "websiteRaw": "http://niladentalunit9.co.in",
+      "rawTags": {
+        "name": "Nila Dental Unit 9",
+        "website": "http://niladentalunit9.co.in",
+        "email": "info@niladentalunit9.co.in",
+        "phone": "+914222409727"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "http://niladentalunit9.co.in",
+        "https": false,
+        "tlsValid": false,
+        "html": "<html><head><title>Nila Dental Unit 9</title><script src=\"/js/jquery-1.8.2.min.js\"></script></head><body><marquee>Nila Dental Unit 9</marquee><p>Race Course Road 641018</p><a href=\"tel:+914222409727\">+914222409727</a><a href=\"mailto:info@niladentalunit9.co.in\">info@niladentalunit9.co.in</a><footer>Copyright © 2019 Nila Dental Unit 9</footer></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "WEBSITE_POSSIBLY_OUTDATED",
+      "expectedVerifiedEmails": [
+        "info@niladentalunit9.co.in"
+      ]
+    },
+    {
+      "id": "golden-073",
+      "labelType": "unverified_partial_score",
+      "displayName": "Kongu Motors Unit 10",
+      "categoryCode": "auto",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Palladam Road",
+        "postalCode": "641604"
+      },
+      "phoneRaw": "+914212409864",
+      "websiteRaw": "https://group-kongumotorsunit10.in",
+      "rawTags": {
+        "name": "Kongu Motors Unit 10",
+        "website": "https://group-kongumotorsunit10.in"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://group-kongumotorsunit10.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Holding Company Portal</title></head><body><p>Welcome to our corporate portal.</p></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "WEBSITE_FOUND_BUT_UNVERIFIED",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-074",
+      "labelType": "unverified_partial_score",
+      "displayName": "Sree Annam Unit 10",
+      "categoryCode": "restaurant",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Peelamedu Avinashi Road",
+        "postalCode": "641004"
+      },
+      "phoneRaw": "+914222410001",
+      "websiteRaw": "https://group-sreeannamunit10.in",
+      "rawTags": {
+        "name": "Sree Annam Unit 10",
+        "website": "https://group-sreeannamunit10.in"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://group-sreeannamunit10.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Holding Company Portal</title></head><body><p>Welcome to our corporate portal.</p></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "WEBSITE_FOUND_BUT_UNVERIFIED",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-075",
+      "labelType": "unverified_partial_score",
+      "displayName": "Greenfield Plots Unit 10",
+      "categoryCode": "realestate",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Kangayam Road",
+        "postalCode": "641606"
+      },
+      "phoneRaw": "+914212410138",
+      "websiteRaw": "https://group-greenfieldplotsunit10.in",
+      "rawTags": {
+        "name": "Greenfield Plots Unit 10",
+        "website": "https://group-greenfieldplotsunit10.in"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://group-greenfieldplotsunit10.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Holding Company Portal</title></head><body><p>Welcome to our corporate portal.</p></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "WEBSITE_FOUND_BUT_UNVERIFIED",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-076",
+      "labelType": "unverified_partial_score",
+      "displayName": "Bharathi Loom Unit 10",
+      "categoryCode": "textile",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "RS Puram",
+        "postalCode": "641002"
+      },
+      "phoneRaw": "+914222410275",
+      "websiteRaw": "https://group-bharathiloomunit10.in",
+      "rawTags": {
+        "name": "Bharathi Loom Unit 10",
+        "website": "https://group-bharathiloomunit10.in"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://group-bharathiloomunit10.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Holding Company Portal</title></head><body><p>Welcome to our corporate portal.</p></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "WEBSITE_FOUND_BUT_UNVERIFIED",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-077",
+      "labelType": "unverified_partial_score",
+      "displayName": "Malar Dental Unit 10",
+      "categoryCode": "dental",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Kumaran Road",
+        "postalCode": "641601"
+      },
+      "phoneRaw": "+914212410412",
+      "websiteRaw": "https://group-malardentalunit10.in",
+      "rawTags": {
+        "name": "Malar Dental Unit 10",
+        "website": "https://group-malardentalunit10.in"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://group-malardentalunit10.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Holding Company Portal</title></head><body><p>Welcome to our corporate portal.</p></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "WEBSITE_FOUND_BUT_UNVERIFIED",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-078",
+      "labelType": "unverified_partial_score",
+      "displayName": "Lakshmi Spares Unit 10",
+      "categoryCode": "auto",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Gandhipuram 100ft Road",
+        "postalCode": "641012"
+      },
+      "phoneRaw": "+914222410549",
+      "websiteRaw": "https://group-lakshmisparesunit10.in",
+      "rawTags": {
+        "name": "Lakshmi Spares Unit 10",
+        "website": "https://group-lakshmisparesunit10.in"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://group-lakshmisparesunit10.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Holding Company Portal</title></head><body><p>Welcome to our corporate portal.</p></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "WEBSITE_FOUND_BUT_UNVERIFIED",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-079",
+      "labelType": "unverified_partial_score",
+      "displayName": "Royal Chettinad Unit 10",
+      "categoryCode": "restaurant",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Dharapuram Road",
+        "postalCode": "641608"
+      },
+      "phoneRaw": "+914212410686",
+      "websiteRaw": "https://group-royalchettinadunit10.in",
+      "rawTags": {
+        "name": "Royal Chettinad Unit 10",
+        "website": "https://group-royalchettinadunit10.in"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://group-royalchettinadunit10.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Holding Company Portal</title></head><body><p>Welcome to our corporate portal.</p></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "WEBSITE_FOUND_BUT_UNVERIFIED",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-080",
+      "labelType": "unverified_partial_score",
+      "displayName": "Westgate Realty Unit 10",
+      "categoryCode": "realestate",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Saibaba Colony",
+        "postalCode": "641011"
+      },
+      "phoneRaw": "+914222410823",
+      "websiteRaw": "https://group-westgaterealtyunit10.in",
+      "rawTags": {
+        "name": "Westgate Realty Unit 10",
+        "website": "https://group-westgaterealtyunit10.in"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://group-westgaterealtyunit10.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Holding Company Portal</title></head><body><p>Welcome to our corporate portal.</p></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "WEBSITE_FOUND_BUT_UNVERIFIED",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-081",
+      "labelType": "unverified_partial_score",
+      "displayName": "Noyyal Knit Unit 11",
+      "categoryCode": "textile",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Avinashi Road",
+        "postalCode": "641602"
+      },
+      "phoneRaw": "+914212410960",
+      "websiteRaw": "https://group-noyyalknitunit11.in",
+      "rawTags": {
+        "name": "Noyyal Knit Unit 11",
+        "website": "https://group-noyyalknitunit11.in"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://group-noyyalknitunit11.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Holding Company Portal</title></head><body><p>Welcome to our corporate portal.</p></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "WEBSITE_FOUND_BUT_UNVERIFIED",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-082",
+      "labelType": "unverified_partial_score",
+      "displayName": "Perur Dental Unit 11",
+      "categoryCode": "dental",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Race Course Road",
+        "postalCode": "641018"
+      },
+      "phoneRaw": "+914222411097",
+      "websiteRaw": "https://group-perurdentalunit11.in",
+      "rawTags": {
+        "name": "Perur Dental Unit 11",
+        "website": "https://group-perurdentalunit11.in"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://group-perurdentalunit11.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<html><head><meta name=\"viewport\" content=\"width=device-width\"/><title>Holding Company Portal</title></head><body><p>Welcome to our corporate portal.</p></body></html>",
+        "hasMx": true
+      },
+      "expectedClassification": "WEBSITE_FOUND_BUT_UNVERIFIED",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-083",
+      "labelType": "two_attempt_inaccessible",
+      "displayName": "Avinashi Auto Unit 11",
+      "categoryCode": "auto",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Palladam Road",
+        "postalCode": "641604"
+      },
+      "phoneRaw": "+914212411234",
+      "websiteRaw": "https://down-avinashiautounit11.in",
+      "rawTags": {
+        "name": "Avinashi Auto Unit 11",
+        "website": "https://down-avinashiautounit11.in"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 503,
+        "url": "https://down-avinashiautounit11.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "Service Unavailable",
+        "hasMx": false,
+        "twoAttempt6h": true
+      },
+      "expectedClassification": "WEBSITE_INACCESSIBLE",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-084",
+      "labelType": "two_attempt_inaccessible",
+      "displayName": "Noyyal Spice Unit 11",
+      "categoryCode": "restaurant",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Peelamedu Avinashi Road",
+        "postalCode": "641004"
+      },
+      "phoneRaw": "+914222411371",
+      "websiteRaw": "https://down-noyyalspiceunit11.in",
+      "rawTags": {
+        "name": "Noyyal Spice Unit 11",
+        "website": "https://down-noyyalspiceunit11.in"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 503,
+        "url": "https://down-noyyalspiceunit11.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "Service Unavailable",
+        "hasMx": false,
+        "twoAttempt6h": true
+      },
+      "expectedClassification": "WEBSITE_INACCESSIBLE",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-085",
+      "labelType": "two_attempt_inaccessible",
+      "displayName": "Metro Enclave Unit 11",
+      "categoryCode": "realestate",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Kangayam Road",
+        "postalCode": "641606"
+      },
+      "phoneRaw": "+914212411508",
+      "websiteRaw": "https://down-metroenclaveunit11.in",
+      "rawTags": {
+        "name": "Metro Enclave Unit 11",
+        "website": "https://down-metroenclaveunit11.in"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 503,
+        "url": "https://down-metroenclaveunit11.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "Service Unavailable",
+        "hasMx": false,
+        "twoAttempt6h": true
+      },
+      "expectedClassification": "WEBSITE_INACCESSIBLE",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-086",
+      "labelType": "two_attempt_inaccessible",
+      "displayName": "Surya Yarns Unit 11",
+      "categoryCode": "textile",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "RS Puram",
+        "postalCode": "641002"
+      },
+      "phoneRaw": "+914222411645",
+      "websiteRaw": "https://down-suryayarnsunit11.in",
+      "rawTags": {
+        "name": "Surya Yarns Unit 11",
+        "website": "https://down-suryayarnsunit11.in"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 503,
+        "url": "https://down-suryayarnsunit11.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "Service Unavailable",
+        "hasMx": false,
+        "twoAttempt6h": true
+      },
+      "expectedClassification": "WEBSITE_INACCESSIBLE",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-087",
+      "labelType": "two_attempt_inaccessible",
+      "displayName": "Vetri Smile Unit 11",
+      "categoryCode": "dental",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Kumaran Road",
+        "postalCode": "641601"
+      },
+      "phoneRaw": "+914212411782",
+      "websiteRaw": "https://down-vetrismileunit11.in",
+      "rawTags": {
+        "name": "Vetri Smile Unit 11",
+        "website": "https://down-vetrismileunit11.in"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 503,
+        "url": "https://down-vetrismileunit11.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "Service Unavailable",
+        "hasMx": false,
+        "twoAttempt6h": true
+      },
+      "expectedClassification": "WEBSITE_INACCESSIBLE",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-088",
+      "labelType": "two_attempt_inaccessible",
+      "displayName": "Deccan Motors Unit 11",
+      "categoryCode": "auto",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Gandhipuram 100ft Road",
+        "postalCode": "641012"
+      },
+      "phoneRaw": "+914222411919",
+      "websiteRaw": "https://down-deccanmotorsunit11.in",
+      "rawTags": {
+        "name": "Deccan Motors Unit 11",
+        "website": "https://down-deccanmotorsunit11.in"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 503,
+        "url": "https://down-deccanmotorsunit11.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "Service Unavailable",
+        "hasMx": false,
+        "twoAttempt6h": true
+      },
+      "expectedClassification": "WEBSITE_INACCESSIBLE",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-089",
+      "labelType": "two_attempt_inaccessible",
+      "displayName": "Kongu Virundhu Unit 12",
+      "categoryCode": "restaurant",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Dharapuram Road",
+        "postalCode": "641608"
+      },
+      "phoneRaw": "+914212412056",
+      "websiteRaw": "https://down-konguvirundhuunit12.in",
+      "rawTags": {
+        "name": "Kongu Virundhu Unit 12",
+        "website": "https://down-konguvirundhuunit12.in"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 503,
+        "url": "https://down-konguvirundhuunit12.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "Service Unavailable",
+        "hasMx": false,
+        "twoAttempt6h": true
+      },
+      "expectedClassification": "WEBSITE_INACCESSIBLE",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-090",
+      "labelType": "two_attempt_inaccessible",
+      "displayName": "Kovai Estates Unit 12",
+      "categoryCode": "realestate",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Saibaba Colony",
+        "postalCode": "641011"
+      },
+      "phoneRaw": "+914222412193",
+      "websiteRaw": "https://down-kovaiestatesunit12.in",
+      "rawTags": {
+        "name": "Kovai Estates Unit 12",
+        "website": "https://down-kovaiestatesunit12.in"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 503,
+        "url": "https://down-kovaiestatesunit12.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "Service Unavailable",
+        "hasMx": false,
+        "twoAttempt6h": true
+      },
+      "expectedClassification": "WEBSITE_INACCESSIBLE",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-091",
+      "labelType": "parked_domain",
+      "displayName": "Kongu Stitch Unit 12",
+      "categoryCode": "textile",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Avinashi Road",
+        "postalCode": "641602"
+      },
+      "phoneRaw": "+914212412330",
+      "websiteRaw": "https://ambiguous-kongustitchunit12.in",
+      "rawTags": {
+        "name": "Kongu Stitch Unit 12",
+        "website": "https://ambiguous-kongustitchunit12.in"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://ambiguous-kongustitchunit12.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<html><head><title>Domain is for sale</title></head><body>Buy this domain at Sedo domain parking.</body></html>",
+        "hasMx": true,
+        "twoAttempt6h": false
+      },
+      "expectedClassification": "INSUFFICIENT_EVIDENCE",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-092",
+      "labelType": "parked_domain",
+      "displayName": "Pearl Align Unit 12",
+      "categoryCode": "dental",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Race Course Road",
+        "postalCode": "641018"
+      },
+      "phoneRaw": "+914222412467",
+      "websiteRaw": "https://ambiguous-pearlalignunit12.in",
+      "rawTags": {
+        "name": "Pearl Align Unit 12",
+        "website": "https://ambiguous-pearlalignunit12.in"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://ambiguous-pearlalignunit12.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<html><head><title>Domain is for sale</title></head><body>Buy this domain at Sedo domain parking.</body></html>",
+        "hasMx": true,
+        "twoAttempt6h": false
+      },
+      "expectedClassification": "INSUFFICIENT_EVIDENCE",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-093",
+      "labelType": "parked_domain",
+      "displayName": "Maruthi Car Fix Unit 12",
+      "categoryCode": "auto",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Palladam Road",
+        "postalCode": "641604"
+      },
+      "phoneRaw": "+914212412604",
+      "websiteRaw": "https://ambiguous-maruthicarfixunit12.in",
+      "rawTags": {
+        "name": "Maruthi Car Fix Unit 12",
+        "website": "https://ambiguous-maruthicarfixunit12.in"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://ambiguous-maruthicarfixunit12.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<html><head><title>Domain is for sale</title></head><body>Buy this domain at Sedo domain parking.</body></html>",
+        "hasMx": true,
+        "twoAttempt6h": false
+      },
+      "expectedClassification": "INSUFFICIENT_EVIDENCE",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-094",
+      "labelType": "parked_domain",
+      "displayName": "Kovai Tiffin Unit 12",
+      "categoryCode": "restaurant",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Peelamedu Avinashi Road",
+        "postalCode": "641004"
+      },
+      "phoneRaw": "+914222412741",
+      "websiteRaw": "https://ambiguous-kovaitiffinunit12.in",
+      "rawTags": {
+        "name": "Kovai Tiffin Unit 12",
+        "website": "https://ambiguous-kovaitiffinunit12.in"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://ambiguous-kovaitiffinunit12.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<html><head><title>Domain is for sale</title></head><body>Buy this domain at Sedo domain parking.</body></html>",
+        "hasMx": true,
+        "twoAttempt6h": false
+      },
+      "expectedClassification": "INSUFFICIENT_EVIDENCE",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-095",
+      "labelType": "js_empty_shell",
+      "displayName": "Skyline Shelters Unit 12",
+      "categoryCode": "realestate",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Kangayam Road",
+        "postalCode": "641606"
+      },
+      "phoneRaw": "+914212412878",
+      "websiteRaw": "https://ambiguous-skylinesheltersunit12.in",
+      "rawTags": {
+        "name": "Skyline Shelters Unit 12",
+        "website": "https://ambiguous-skylinesheltersunit12.in"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://ambiguous-skylinesheltersunit12.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<html><head><script src=\"1.js\"></script><script src=\"2.js\"></script><script src=\"3.js\"></script></head><body><div id=\"app\"></div></body></html>",
+        "hasMx": true,
+        "twoAttempt6h": false
+      },
+      "expectedClassification": "INSUFFICIENT_EVIDENCE",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-096",
+      "labelType": "js_empty_shell",
+      "displayName": "Palar Spinning Unit 12",
+      "categoryCode": "textile",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "RS Puram",
+        "postalCode": "641002"
+      },
+      "phoneRaw": "+914222413015",
+      "websiteRaw": "https://ambiguous-palarspinningunit12.in",
+      "rawTags": {
+        "name": "Palar Spinning Unit 12",
+        "website": "https://ambiguous-palarspinningunit12.in"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://ambiguous-palarspinningunit12.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<html><head><script src=\"1.js\"></script><script src=\"2.js\"></script><script src=\"3.js\"></script></head><body><div id=\"app\"></div></body></html>",
+        "hasMx": true,
+        "twoAttempt6h": false
+      },
+      "expectedClassification": "INSUFFICIENT_EVIDENCE",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-097",
+      "labelType": "js_empty_shell",
+      "displayName": "Kovai Smile Unit 13",
+      "categoryCode": "dental",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Kumaran Road",
+        "postalCode": "641601"
+      },
+      "phoneRaw": "+914212413152",
+      "websiteRaw": "https://ambiguous-kovaismileunit13.in",
+      "rawTags": {
+        "name": "Kovai Smile Unit 13",
+        "website": "https://ambiguous-kovaismileunit13.in"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 200,
+        "url": "https://ambiguous-kovaismileunit13.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "<html><head><script src=\"1.js\"></script><script src=\"2.js\"></script><script src=\"3.js\"></script></head><body><div id=\"app\"></div></body></html>",
+        "hasMx": true,
+        "twoAttempt6h": false
+      },
+      "expectedClassification": "INSUFFICIENT_EVIDENCE",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-098",
+      "labelType": "single_attempt_failure",
+      "displayName": "Kovai Wheel Care Unit 13",
+      "categoryCode": "auto",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Gandhipuram 100ft Road",
+        "postalCode": "641012"
+      },
+      "phoneRaw": "+914222413289",
+      "websiteRaw": "https://ambiguous-kovaiwheelcareunit13.in",
+      "rawTags": {
+        "name": "Kovai Wheel Care Unit 13",
+        "website": "https://ambiguous-kovaiwheelcareunit13.in"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 502,
+        "url": "https://ambiguous-kovaiwheelcareunit13.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "Temporary error",
+        "hasMx": true,
+        "twoAttempt6h": false
+      },
+      "expectedClassification": "INSUFFICIENT_EVIDENCE",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-099",
+      "labelType": "single_attempt_failure",
+      "displayName": "Thottam Kitchen Unit 13",
+      "categoryCode": "restaurant",
+      "city": "Tiruppur",
+      "countryCode": "IN",
+      "address": {
+        "street": "Dharapuram Road",
+        "postalCode": "641608"
+      },
+      "phoneRaw": "+914212413426",
+      "websiteRaw": "https://ambiguous-thottamkitchenunit13.in",
+      "rawTags": {
+        "name": "Thottam Kitchen Unit 13",
+        "website": "https://ambiguous-thottamkitchenunit13.in"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 502,
+        "url": "https://ambiguous-thottamkitchenunit13.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "Temporary error",
+        "hasMx": true,
+        "twoAttempt6h": false
+      },
+      "expectedClassification": "INSUFFICIENT_EVIDENCE",
+      "expectedVerifiedEmails": []
+    },
+    {
+      "id": "golden-100",
+      "labelType": "single_attempt_failure",
+      "displayName": "Noyyal Infra Unit 13",
+      "categoryCode": "realestate",
+      "city": "Coimbatore",
+      "countryCode": "IN",
+      "address": {
+        "street": "Saibaba Colony",
+        "postalCode": "641011"
+      },
+      "phoneRaw": "+914222413563",
+      "websiteRaw": "https://ambiguous-noyyalinfraunit13.in",
+      "rawTags": {
+        "name": "Noyyal Infra Unit 13",
+        "website": "https://ambiguous-noyyalinfraunit13.in"
+      },
+      "sourceCode": "osm_overpass",
+      "httpScenario": {
+        "status": 502,
+        "url": "https://ambiguous-noyyalinfraunit13.in",
+        "https": true,
+        "tlsValid": true,
+        "html": "Temporary error",
+        "hasMx": true,
+        "twoAttempt6h": false
+      },
+      "expectedClassification": "INSUFFICIENT_EVIDENCE",
+      "expectedVerifiedEmails": []
+    }
+  ]
+}

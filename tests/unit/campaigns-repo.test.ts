@@ -197,6 +197,58 @@ describe('CampaignRepository', () => {
           [inactiveSvc],
         ),
       ).toThrow();
+
+      // Enforces 1-location and 3-category MVP bounds consistently across schema & repo
+      const activeSvc = serviceRepo.create({
+        code: 'active_mvp_offer',
+        name: 'Active MVP Offer',
+        description: 'Valid active service.',
+        portfolioUrls: [],
+        active: true,
+      });
+
+      expect(() =>
+        campaignRepo.create(
+          {
+            name: 'Multi City Exceeds MVP',
+            config: {
+              locations: [
+                { country: 'India', state: 'TN', city: 'Tirupur' },
+                { country: 'India', state: 'TN', city: 'Coimbatore' },
+              ],
+              categoryCodes: ['dental'],
+              serviceCodes: ['active_mvp_offer'],
+              targetCount: 50,
+              websiteFilter: 'all',
+              minScore: 50,
+              contactRequirement: 'any',
+            },
+          },
+          categories,
+          playbooks,
+          [activeSvc],
+        ),
+      ).toThrow(/1 city per run/i);
+
+      expect(() =>
+        campaignRepo.create(
+          {
+            name: 'Four Categories Exceeds MVP',
+            config: {
+              locations: [{ country: 'India', state: 'TN', city: 'Tirupur' }],
+              categoryCodes: ['dental', 'restaurant', 'real_estate', 'auto_workshop'],
+              serviceCodes: ['active_mvp_offer'],
+              targetCount: 50,
+              websiteFilter: 'all',
+              minScore: 50,
+              contactRequirement: 'any',
+            },
+          },
+          categories,
+          playbooks,
+          [activeSvc],
+        ),
+      ).toThrow(/up to 3 categories/i);
     } finally {
       db.close();
     }

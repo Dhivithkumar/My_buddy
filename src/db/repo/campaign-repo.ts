@@ -24,6 +24,9 @@ interface CampaignRow {
   name: string;
   config_json: string;
   status: CampaignStatus;
+  search_prompt?: string | null;
+  goal_qualified_count?: number | null;
+  pipeline_mode?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -46,6 +49,9 @@ function mapCampaignRow(row: CampaignRow): CampaignRecord {
     name: row.name,
     config: configResult.data,
     status: row.status,
+    searchPrompt: row.search_prompt ?? null,
+    goalQualifiedCount: row.goal_qualified_count ?? null,
+    pipelineMode: row.pipeline_mode === 'full_pipeline' ? 'full_pipeline' : 'discovery_only',
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -85,12 +91,25 @@ export class CampaignRepository {
     const configJson = JSON.stringify(parsed.config);
 
     const tx = this.db.transaction(() => {
+      const pipelineMode = parsed.pipelineMode ?? 'discovery_only';
+      const goalQualifiedCount =
+        parsed.goalQualifiedCount ?? (pipelineMode === 'full_pipeline' ? parsed.config.targetCount : null);
       this.db
         .prepare(
-          `INSERT INTO campaign (id, name, config_json, status, created_at, updated_at)
-           VALUES (?, ?, ?, 'draft', ?, ?)`,
+          `INSERT INTO campaign (
+            id, name, config_json, status, search_prompt, goal_qualified_count, pipeline_mode, created_at, updated_at
+          ) VALUES (?, ?, ?, 'draft', ?, ?, ?, ?, ?)`,
         )
-        .run(id, parsed.name, configJson, now, now);
+        .run(
+          id,
+          parsed.name,
+          configJson,
+          parsed.searchPrompt ?? null,
+          goalQualifiedCount,
+          pipelineMode,
+          now,
+          now,
+        );
 
       const created = this.getById(id);
       if (!created) {
@@ -126,13 +145,21 @@ export class CampaignRepository {
         throw new Error(`Only draft campaigns can be edited (current status: ${existing.status})`);
       }
 
+      const pipelineMode = parsed.pipelineMode ?? existing.pipelineMode ?? 'discovery_only';
+      const goalQualifiedCount =
+        parsed.goalQualifiedCount !== undefined
+          ? parsed.goalQualifiedCount
+          : existing.goalQualifiedCount ?? null;
+      const searchPrompt =
+        parsed.searchPrompt !== undefined ? parsed.searchPrompt : existing.searchPrompt ?? null;
+
       this.db
         .prepare(
           `UPDATE campaign
-           SET name = ?, config_json = ?, updated_at = ?
+           SET name = ?, config_json = ?, search_prompt = ?, goal_qualified_count = ?, pipeline_mode = ?, updated_at = ?
            WHERE id = ?`,
         )
-        .run(parsed.name, configJson, now, parsed.id);
+        .run(parsed.name, configJson, searchPrompt, goalQualifiedCount, pipelineMode, now, parsed.id);
 
       const updated = this.getById(parsed.id);
       if (!updated) {

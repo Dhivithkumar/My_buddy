@@ -1,6 +1,6 @@
 {
   "categoryCode": "textile-manufacturing",
-  "version": 1,
+  "version": 2,
   "description": "Playbook for textile manufacturers, garment units, and exporters focusing on B2B buyer verification, capability catalogs, and RFQ capture.",
   "signals": [
     {
@@ -31,27 +31,73 @@
       "inferredByDefault": true,
       "confidenceHint": "medium",
       "serviceCode": null,
-      "angle": "buyer_verification"
+      "angle": "buyer_verification",
+      "matchingConditions": {
+        "websiteClasses": ["NO_WEBSITE_FOUND", "WEBSITE_INACCESSIBLE"],
+        "factConditions": [
+          { "key": "no_website_found_in_checked_sources", "op": "equals", "value": true }
+        ],
+        "allowCategoryOnlyInference": true
+      },
+      "requiredFacts": [
+        { "factKey": "website_classification", "label": "Website check completed", "independentGroup": "web_check" }
+      ],
+      "missingInfoSpecs": [
+        { "field": "website_classification", "label": "Website ownership not confirmed", "checkType": "website_unconfirmed" },
+        { "field": "contact", "label": "Buyer enquiry email or phone missing", "checkType": "contact_missing" }
+      ]
     },
     {
       "code": "textile_rfq_capture",
       "signalCode": "missing_capability_rfq",
       "opportunityTitle": "Organize fabric/garment lines and direct RFQ enquiry details",
       "problemSummary": "Sourcing managers evaluating suppliers need clear product lines, contact details, and a direct enquiry path.",
-      "inferredByDefault": true,
+      "inferredByDefault": false,
       "confidenceHint": "medium",
       "serviceCode": null,
-      "angle": "structured_rfq_showcase"
+      "angle": "structured_rfq_showcase",
+      "matchingConditions": {
+        "websiteClasses": ["CONFIRMED_OFFICIAL_WEBSITE", "WEBSITE_POSSIBLY_OUTDATED"],
+        "factConditions": [
+          { "key": "has_booking_widget", "op": "equals", "value": false }
+        ],
+        "allowCategoryOnlyInference": false
+      },
+      "requiredFacts": [
+        { "factKey": "official_website_url", "label": "Confirmed official website URL", "independentGroup": "http_check" },
+        { "factKey": "has_booking_widget", "label": "Direct enquiry/scheduling flow check", "independentGroup": "html_signal" }
+      ],
+      "missingInfoSpecs": [
+        { "field": "contact", "label": "Official exporter contact email missing", "checkType": "contact_missing" }
+      ]
     },
     {
       "code": "textile_modern_credibility",
       "signalCode": "outdated_mobile_layout",
       "opportunityTitle": "Modernize HTTPS security and buyer-facing layout",
       "problemSummary": "Outdated site cues or browser security warnings can weaken first-impression buyer confidence.",
-      "inferredByDefault": true,
+      "inferredByDefault": false,
       "confidenceHint": "low",
       "serviceCode": null,
-      "angle": "export_ready_web_hygiene"
+      "angle": "export_ready_web_hygiene",
+      "matchingConditions": {
+        "websiteClasses": ["CONFIRMED_OFFICIAL_WEBSITE", "WEBSITE_POSSIBLY_OUTDATED"],
+        "factConditions": [
+          { "key": "outdated_signals_count", "op": "gte", "value": 1 }
+        ],
+        "allowCategoryOnlyInference": false
+      },
+      "requiredFacts": [
+        { "factKey": "outdated_signals_count", "label": "Outdated technical signals count", "independentGroup": "technical" }
+      ],
+      "optionalFacts": [
+        { "factKey": "has_https", "label": "HTTPS transport check", "independentGroup": "http_check" },
+        { "factKey": "has_viewport_meta", "label": "Mobile viewport meta tag", "independentGroup": "html_signal" },
+        { "factKey": "copyright_year", "label": "Footer copyright year", "independentGroup": "html_signal" }
+      ],
+      "missingInfoSpecs": [
+        { "field": "outdated_signals_count", "label": "Site technical hygiene signals not inspected", "checkType": "fact_missing" }
+      ]
     }
   ],
   "associatedServiceCodes": [],

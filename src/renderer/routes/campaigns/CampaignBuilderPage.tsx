@@ -1,10 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import type {
-  CampaignRecord,
-  ContactRequirement,
-  LocationTarget,
-  WebsiteFilter,
+import {
+  MVP_MAX_CAMPAIGN_CATEGORIES,
+  MVP_MAX_CAMPAIGN_LOCATIONS,
+  MVP_MAX_CAMPAIGN_TARGET_COUNT,
+  type CampaignRecord,
+  type ContactRequirement,
+  type LocationTarget,
+  type WebsiteFilter,
 } from '../../../shared/schemas';
 import { ErrorBanner, LoadingState, SuccessBanner } from '../../components/FeedbackBanner';
 
@@ -160,7 +163,13 @@ export function CampaignBuilderPage({
         return false;
       }
       if (locations.length === 0) {
-        setStepError('Add at least one target location.');
+        setStepError('Add a target location.');
+        return false;
+      }
+      if (locations.length > MVP_MAX_CAMPAIGN_LOCATIONS) {
+        setStepError(
+          `MVP campaigns support ${MVP_MAX_CAMPAIGN_LOCATIONS} city per campaign (use Market Rotation for multi-city queues). Remove extra locations before continuing.`,
+        );
         return false;
       }
       for (const loc of locations) {
@@ -177,6 +186,12 @@ export function CampaignBuilderPage({
         setStepError('Select at least one business category.');
         return false;
       }
+      if (categoryCodes.length > MVP_MAX_CAMPAIGN_CATEGORIES) {
+        setStepError(
+          `MVP campaigns support up to ${MVP_MAX_CAMPAIGN_CATEGORIES} categories per campaign.`,
+        );
+        return false;
+      }
       for (const code of categoryCodes) {
         const pb = playbooks.find((p) => p.categoryCode === code);
         if (!pb || pb.validationErrors.length > 0) {
@@ -184,8 +199,8 @@ export function CampaignBuilderPage({
           return false;
         }
       }
-      if (!Number.isInteger(targetCount) || targetCount < 1 || targetCount > 200) {
-        setStepError('Target business count must be between 1 and 200.');
+      if (!Number.isInteger(targetCount) || targetCount < 1 || targetCount > MVP_MAX_CAMPAIGN_TARGET_COUNT) {
+        setStepError(`Target business count must be between 1 and ${MVP_MAX_CAMPAIGN_TARGET_COUNT}.`);
         return false;
       }
       return true;
@@ -289,20 +304,22 @@ export function CampaignBuilderPage({
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm font-medium text-slate-200">Target Locations</h3>
+                  <h3 className="text-sm font-medium text-slate-200">Target Location (1 City per MVP Campaign)</h3>
                   <p className="text-[11px] text-slate-400">
-                    Manual entry for Phase 1. Nominatim area lookup will be added in Phase 2.
+                    Each campaign targets {MVP_MAX_CAMPAIGN_LOCATIONS} city at a time. For multi-city queues, use Market Rotation in Settings.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setLocations([...locations, { country: 'India', state: '', city: '' }])
-                  }
-                  className="rounded border border-slate-700 px-3 py-1 text-xs text-slate-200 hover:bg-slate-800"
-                >
-                  + Add Location
-                </button>
+                {locations.length < MVP_MAX_CAMPAIGN_LOCATIONS && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLocations([...locations, { country: 'India', state: '', city: '' }])
+                    }
+                    className="rounded border border-slate-700 px-3 py-1 text-xs text-slate-200 hover:bg-slate-800"
+                  >
+                    + Add Location
+                  </button>
+                )}
               </div>
 
               {locations.map((loc, idx) => (
@@ -369,21 +386,32 @@ export function CampaignBuilderPage({
         {step === 2 && (
           <div className="space-y-6">
             <div>
-              <h3 className="text-sm font-medium text-slate-200">Select Categories *</h3>
+              <h3 className="text-sm font-medium text-slate-200">
+                Select 1–{MVP_MAX_CAMPAIGN_CATEGORIES} Categories (MVP limit) *
+              </h3>
               <p className="mt-0.5 text-xs text-slate-400">
-                Loaded dynamically from validated category definitions and playbooks.
+                Select up to {MVP_MAX_CAMPAIGN_CATEGORIES} categories ({categoryCodes.length}/{MVP_MAX_CAMPAIGN_CATEGORIES} selected).
               </p>
               <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {categories.map((cat) => {
                   const selected = categoryCodes.includes(cat.code);
                   const pb = playbooks.find((p) => p.categoryCode === cat.code);
                   const invalid = !pb || pb.validationErrors.length > 0;
+                  const atCategoryLimit =
+                    !selected && categoryCodes.length >= MVP_MAX_CAMPAIGN_CATEGORIES;
                   return (
                     <button
                       key={cat.code}
                       type="button"
-                      disabled={invalid}
+                      disabled={invalid || atCategoryLimit}
                       onClick={() => {
+                        if (!selected && categoryCodes.length >= MVP_MAX_CAMPAIGN_CATEGORIES) {
+                          setStepError(
+                            `MVP campaigns support up to ${MVP_MAX_CAMPAIGN_CATEGORIES} categories per run.`,
+                          );
+                          return;
+                        }
+                        setStepError(null);
                         setCategoryCodes(
                           selected
                             ? categoryCodes.filter((c) => c !== cat.code)

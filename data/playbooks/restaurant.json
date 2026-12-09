@@ -1,6 +1,6 @@
 {
   "categoryCode": "restaurant",
-  "version": 1,
+  "version": 2,
   "description": "Playbook for restaurants and cafes focusing on owned menu visibility, direct table/order enquiries, and mobile speed.",
   "signals": [
     {
@@ -31,27 +31,72 @@
       "inferredByDefault": true,
       "confidenceHint": "medium",
       "serviceCode": null,
-      "angle": "direct_diner_access"
+      "angle": "direct_diner_access",
+      "matchingConditions": {
+        "websiteClasses": ["NO_WEBSITE_FOUND", "WEBSITE_INACCESSIBLE"],
+        "factConditions": [
+          { "key": "no_website_found_in_checked_sources", "op": "equals", "value": true }
+        ],
+        "allowCategoryOnlyInference": true
+      },
+      "requiredFacts": [
+        { "factKey": "website_classification", "label": "Website check completed", "independentGroup": "web_check" }
+      ],
+      "missingInfoSpecs": [
+        { "field": "website_classification", "label": "Website ownership not confirmed", "checkType": "website_unconfirmed" },
+        { "field": "contact", "label": "Direct restaurant phone or email missing", "checkType": "contact_missing" }
+      ]
     },
     {
       "code": "restaurant_direct_booking",
       "signalCode": "missing_direct_contact",
       "opportunityTitle": "Clarify direct table reservation and group catering contact paths",
       "problemSummary": "Visitors on the site may not find a fast one-tap phone, WhatsApp, or reservation action.",
-      "inferredByDefault": true,
+      "inferredByDefault": false,
       "confidenceHint": "medium",
       "serviceCode": null,
-      "angle": "direct_orders_and_tables"
+      "angle": "direct_orders_and_tables",
+      "matchingConditions": {
+        "websiteClasses": ["CONFIRMED_OFFICIAL_WEBSITE", "WEBSITE_POSSIBLY_OUTDATED"],
+        "factConditions": [
+          { "key": "has_booking_widget", "op": "equals", "value": false }
+        ],
+        "allowCategoryOnlyInference": false
+      },
+      "requiredFacts": [
+        { "factKey": "official_website_url", "label": "Confirmed official website URL", "independentGroup": "http_check" },
+        { "factKey": "has_booking_widget", "label": "Table reservation flow inspection", "independentGroup": "html_signal" }
+      ],
+      "missingInfoSpecs": [
+        { "field": "has_booking_widget", "label": "Reservation flow not yet inspected", "checkType": "fact_missing" }
+      ]
     },
     {
       "code": "restaurant_mobile_refresh",
       "signalCode": "outdated_mobile_layout",
       "opportunityTitle": "Improve mobile menu readability and security cues",
       "problemSummary": "Diners checking menus on mobile phones may face awkward zooming or browser warnings.",
-      "inferredByDefault": true,
+      "inferredByDefault": false,
       "confidenceHint": "low",
       "serviceCode": null,
-      "angle": "mobile_menu_experience"
+      "angle": "mobile_menu_experience",
+      "matchingConditions": {
+        "websiteClasses": ["CONFIRMED_OFFICIAL_WEBSITE", "WEBSITE_POSSIBLY_OUTDATED"],
+        "factConditions": [
+          { "key": "outdated_signals_count", "op": "gte", "value": 1 }
+        ],
+        "allowCategoryOnlyInference": false
+      },
+      "requiredFacts": [
+        { "factKey": "outdated_signals_count", "label": "Outdated technical signals count", "independentGroup": "technical" }
+      ],
+      "optionalFacts": [
+        { "factKey": "has_viewport_meta", "label": "Mobile viewport meta tag", "independentGroup": "html_signal" },
+        { "factKey": "has_https", "label": "HTTPS transport check", "independentGroup": "http_check" }
+      ],
+      "missingInfoSpecs": [
+        { "field": "outdated_signals_count", "label": "Mobile menu technical checks pending", "checkType": "fact_missing" }
+      ]
     }
   ],
   "associatedServiceCodes": [],

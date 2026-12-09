@@ -61,18 +61,29 @@ export class PlaybookRepository {
 
   seedDefaultsIfMissing(defaults: readonly PlaybookRules[]): void {
     const tx = this.db.transaction(() => {
-      const existingStmt = this.db.prepare<[string], { id: string }>(
-        'SELECT id FROM playbook WHERE category_code = ?',
-      );
+      const existingStmt = this.db.prepare<
+        [string],
+        { id: string; version: number; created_at: string; updated_at: string }
+      >('SELECT id, version, created_at, updated_at FROM playbook WHERE category_code = ?');
       const insertStmt = this.db.prepare(
         `INSERT INTO playbook (id, category_code, version, rules_json, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?)`,
+      );
+      const upgradeStmt = this.db.prepare(
+        `UPDATE playbook SET version = ?, rules_json = ? WHERE id = ?`,
       );
 
       for (const item of defaults) {
         const validated = PlaybookRulesSchema.parse(item);
         const existing = existingStmt.get(validated.categoryCode);
         if (existing) {
+          // Safely upgrade untouched seeded playbooks when default version advances
+          if (
+            validated.version > existing.version &&
+            existing.created_at === existing.updated_at
+          ) {
+            upgradeStmt.run(validated.version, JSON.stringify(validated), existing.id);
+          }
           continue;
         }
         const now = nowIsoUtc();

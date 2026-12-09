@@ -2,6 +2,7 @@
   "name": "my-buddy-ai",
   "version": "0.1.0",
   "private": true,
+  "author": "My Buddy AI",
   "description": "My Buddy AI — local-first Windows desktop application for business discovery, website research, scoring, and reviewed outreach.",
   "main": "./out/main/index.js",
   "scripts": {
@@ -10,15 +11,24 @@
     "preview": "electron-vite preview",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "rebuild:electron": "electron-rebuild -f -w better-sqlite3"
+    "rebuild:electron": "electron-rebuild -f -w better-sqlite3",
+    "pack:win": "npm run build && electron-builder --win --x64 --dir",
+    "dist:win": "npm run build && electron-builder --win --x64"
   },
   "dependencies": {
+    "@duckdb/node-api": "2.0.1-r.1",
     "@tanstack/react-query": "5.108.4",
     "better-sqlite3": "13.2.0",
+    "cheerio": "^1.2.0",
+    "exceljs": "^4.4.0",
+    "libphonenumber-js": "1.13.17",
     "pino": "10.4.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "tldts": "7.6.1",
+    "tz-lookup": "^6.1.25",
     "ulid": "3.0.2",
+    "undici": "^7.30.2",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -30,7 +40,9 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
+    "@vitest/coverage-v8": "5.1.2",
     "electron": "45.5.0",
+    "electron-builder": "^26.18.0",
     "electron-vite": "6.0.0",
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2",

@@ -1,0 +1,52 @@
+[
+  {
+    "id": "ovt-tiruppur-001",
+    "names": { "primary": "Sri Murugan Dental Care Pvt. Ltd." },
+    "taxonomy": { "primary": "dentist", "alternate": ["medical_clinic"] },
+    "basic_category": "dentist",
+    "websites": ["https://www.srimurugandental.in/book"],
+    "phones": ["+914212223344"],
+    "emails": ["care@srimurugandental.in"],
+    "socials": ["https://instagram.com/srimurugandental"],
+    "addresses": [
+      {
+        "freeform": "12 Avinashi Road",
+        "locality": "Tiruppur",
+        "region": "Tamil Nadu",
+        "postcode": "641602",
+        "country": "IN"
+      }
+    ],
+    "confidence": 0.94,
+    "operating_status": "in_the_continuation_of_operation",
+    "sources": [{ "dataset": "OpenStreetMap", "license": "ODbL-1.0", "record_id": "node/901" }],
+    "bbox": { "xmin": 77.3405, "xmax": 77.3415, "ymin": 11.1080, "ymax": 11.1090 }
+  },
+  {
+    "id": "ovt-tiruppur-002",
+    "names": { "primary": "Kovai Knit Exports" },
+    "categories": { "primary": "textile_manufacturer" },
+    "websites": ["https://kovaiknit.com"],
+    "phones": ["0421 224 5566"],
+    "addresses": [
+      {
+        "freeform": "45 Kangeyam Road",
+        "locality": "Tiruppur",
+        "region": "Tamil Nadu",
+        "country": "IN"
+      }
+    ],
+    "confidence": 0.88,
+    "operating_status": "in_the_continuation_of_operation",
+    "sources": [{ "dataset": "Meta", "license": "CDLA-Permissive-2.0", "record_id": "meta-88" }],
+    "bbox": { "xmin": 77.3500, "xmax": 77.3510, "ymin": 11.1020, "ymax": 11.1030 }
+  },
+  {
+    "id": "ovt-tiruppur-closed",
+    "names": { "primary": "Closed Clinic" },
+    "taxonomy": { "primary": "dentist" },
+    "operating_status": "permanently_closed",
+    "sources": [{ "dataset": "Meta" }],
+    "bbox": { "xmin": 77.34, "xmax": 77.35, "ymin": 11.10, "ymax": 11.11 }
+  }
+]

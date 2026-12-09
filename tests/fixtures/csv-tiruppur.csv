@@ -1,0 +1,5 @@
+name,category,address,city,state,country,lat,lon,website,phone,email,external_id,notes
+"Royal Garments Pvt. Ltd.",textile-manufacturing,"10 Palladam Road",Tiruppur,Tamil Nadu,IN,11.1025,77.3505,https://royalgarments.in,+914212233445,sales@royalgarments.in,csv-1,"Referred by buyer"
+"",dental,"No Name Row",Tiruppur,Tamil Nadu,IN,11.10,77.34,,,,csv-2,"Missing business name"
+"Bad Coords Shop",auto-workshop,"Main St",Tiruppur,Tamil Nadu,IN,95.5,77.34,,,,csv-3,"Out of range lat"
+"Royal Garments Pvt. Ltd.",textile-manufacturing,"10 Palladam Road",Tiruppur,Tamil Nadu,IN,11.1025,77.3505,https://royalgarments.in,+914212233445,sales@royalgarments.in,csv-1,"Referred by buyer"

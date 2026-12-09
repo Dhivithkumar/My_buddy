@@ -1,6 +1,6 @@
 {
   "categoryCode": "dental",
-  "version": 1,
+  "version": 2,
   "description": "Playbook for dental clinics focusing on appointment booking clarity, mobile usability, and local patient trust signals.",
   "signals": [
     {
@@ -31,27 +31,74 @@
       "inferredByDefault": true,
       "confidenceHint": "medium",
       "serviceCode": null,
-      "angle": "patient_first_impression"
+      "angle": "patient_first_impression",
+      "matchingConditions": {
+        "websiteClasses": ["NO_WEBSITE_FOUND", "WEBSITE_INACCESSIBLE"],
+        "factConditions": [
+          { "key": "no_website_found_in_checked_sources", "op": "equals", "value": true }
+        ],
+        "allowCategoryOnlyInference": true
+      },
+      "requiredFacts": [
+        { "factKey": "website_classification", "label": "Website check completed", "independentGroup": "web_check" }
+      ],
+      "missingInfoSpecs": [
+        { "field": "website_classification", "label": "Website ownership not confirmed", "checkType": "website_unconfirmed" },
+        { "field": "contact", "label": "Direct clinic phone or email missing", "checkType": "contact_missing" },
+        { "field": "address", "label": "Clinic address incomplete", "checkType": "address_incomplete" }
+      ]
     },
     {
       "code": "dental_no_booking",
       "signalCode": "no_booking_widget",
       "opportunityTitle": "Add a straightforward online appointment request flow",
       "problemSummary": "Patients browsing after clinic hours may prefer submitting an appointment request instead of waiting to call.",
-      "inferredByDefault": true,
+      "inferredByDefault": false,
       "confidenceHint": "medium",
       "serviceCode": null,
-      "angle": "after_hours_booking"
+      "angle": "after_hours_booking",
+      "matchingConditions": {
+        "websiteClasses": ["CONFIRMED_OFFICIAL_WEBSITE", "WEBSITE_POSSIBLY_OUTDATED"],
+        "factConditions": [
+          { "key": "has_booking_widget", "op": "equals", "value": false }
+        ],
+        "allowCategoryOnlyInference": false
+      },
+      "requiredFacts": [
+        { "factKey": "official_website_url", "label": "Confirmed official website URL", "independentGroup": "http_check" },
+        { "factKey": "has_booking_widget", "label": "Booking widget inspection", "independentGroup": "html_signal" }
+      ],
+      "missingInfoSpecs": [
+        { "field": "has_booking_widget", "label": "Booking functionality unknown", "checkType": "fact_missing" }
+      ]
     },
     {
       "code": "dental_mobile_refresh",
       "signalCode": "outdated_mobile_layout",
       "opportunityTitle": "Modernize mobile readability and HTTPS trust cues",
       "problemSummary": "Patients searching on phones may encounter small text or browser security warnings.",
-      "inferredByDefault": true,
+      "inferredByDefault": false,
       "confidenceHint": "low",
       "serviceCode": null,
-      "angle": "mobile_patient_trust"
+      "angle": "mobile_patient_trust",
+      "matchingConditions": {
+        "websiteClasses": ["CONFIRMED_OFFICIAL_WEBSITE", "WEBSITE_POSSIBLY_OUTDATED"],
+        "factConditions": [
+          { "key": "outdated_signals_count", "op": "gte", "value": 1 }
+        ],
+        "allowCategoryOnlyInference": false
+      },
+      "requiredFacts": [
+        { "factKey": "outdated_signals_count", "label": "Outdated technical signals count", "independentGroup": "technical" }
+      ],
+      "optionalFacts": [
+        { "factKey": "has_viewport_meta", "label": "Mobile viewport meta tag", "independentGroup": "html_signal" },
+        { "factKey": "has_https", "label": "HTTPS transport check", "independentGroup": "http_check" },
+        { "factKey": "copyright_year", "label": "Footer copyright year", "independentGroup": "html_signal" }
+      ],
+      "missingInfoSpecs": [
+        { "field": "outdated_signals_count", "label": "Technical mobile & HTTPS hygiene not inspected", "checkType": "fact_missing" }
+      ]
     }
   ],
   "associatedServiceCodes": [],

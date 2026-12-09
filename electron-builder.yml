@@ -1,0 +1,48 @@
+appId: com.mybuddyai.desktop
+productName: My Buddy AI
+copyright: Copyright (c) 2026 My Buddy AI
+directories:
+  output: release
+  buildResources: build
+asar: true
+npmRebuild: false
+asarUnpack:
+  - "**/*.node"
+  - "node_modules/better-sqlite3/**"
+  - "node_modules/@duckdb/**"
+files:
+  - "out/**"
+  - "package.json"
+  - "!tests/**"
+  - "!src/**"
+  - "!data/**"
+  - "!.env*"
+  - "!*.db*"
+  - "!*.sqlite*"
+  - "!*.parquet"
+  - "!credentials*.json"
+  - "!token*.json"
+  - "!release/**"
+extraResources:
+  - from: "data"
+    to: "data"
+    filter:
+      - "categories.json"
+      - "denylist-domains.txt"
+      - "playbooks/**"
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  signAndEditExecutable: false
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: "My Buddy AI"
+  include: "build/installer.nsh"
+publish: null

@@ -29,10 +29,40 @@ describe('SQLite migrations and JobRepository', () => {
     const db = openDatabase({ dbPath });
     try {
       const firstRun = runMigrations(db);
-      expect(firstRun).toEqual(['001_initial', '002_phase1_catalog_campaigns']);
+      expect(firstRun).toEqual([
+        '001_initial',
+        '002_phase1_catalog_campaigns',
+        '003_phase2_discovery_entities',
+        '004_phase3_webintel_contacts_evidence',
+        '005_phase4_opportunities_scoring',
+        '006_phase5_ai_outreach_gmail',
+        '007_phase6_crm_reminders_insights',
+        '008_phase6b_daily_lead_drop',
+        '009_phase7_evidence_depth',
+        '010_phase8_learning_hardening',
+        '011_custom_categories_and_discovery_goals',
+        '012_research_owner_and_service_opportunities',
+        '013_outreach_modes_autosend_and_sequences',
+        '014_daily_routine_notifications',
+      ]);
 
       const secondRun = runMigrations(db);
-      expect(secondRun).toEqual(['001_initial', '002_phase1_catalog_campaigns']);
+      expect(secondRun).toEqual([
+        '001_initial',
+        '002_phase1_catalog_campaigns',
+        '003_phase2_discovery_entities',
+        '004_phase3_webintel_contacts_evidence',
+        '005_phase4_opportunities_scoring',
+        '006_phase5_ai_outreach_gmail',
+        '007_phase6_crm_reminders_insights',
+        '008_phase6b_daily_lead_drop',
+        '009_phase7_evidence_depth',
+        '010_phase8_learning_hardening',
+        '011_custom_categories_and_discovery_goals',
+        '012_research_owner_and_service_opportunities',
+        '013_outreach_modes_autosend_and_sequences',
+        '014_daily_routine_notifications',
+      ]);
 
       const cacheSize = db.pragma('cache_size', { simple: true });
       expect(cacheSize).toBe(-65536);

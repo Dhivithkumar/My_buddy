@@ -56,3 +56,67 @@ export function evaluateMemoryGuard(
     reason: 'System memory within healthy bounds',
   };
 }
+
+export interface HardwareThrottleProfile {
+  allowHeavyParquet: boolean;
+  duckdbMemoryLimit: '512MB' | '768MB' | '1GB';
+  duckdbThreads: number;
+  httpConcurrency: number;
+  renderWindowAllowed: boolean;
+  reason: string;
+}
+
+/**
+ * Hardware-aware resource profile tuned for Windows laptops (e.g. Ryzen 5 5500U / 16 GB RAM).
+ * Scales down DuckDB threads/memory and concurrency when free RAM is moderate/low or on battery.
+ */
+export function resolveHardwareThrottleProfile(input: {
+  freeSystemMB: number;
+  onBatteryPower: boolean;
+}): HardwareThrottleProfile {
+  const freeMb = Number.isFinite(input.freeSystemMB) ? Math.max(0, input.freeSystemMB) : 0;
+
+  if (freeMb < 2048) {
+    return {
+      allowHeavyParquet: false,
+      duckdbMemoryLimit: '512MB',
+      duckdbThreads: 1,
+      httpConcurrency: 1,
+      renderWindowAllowed: false,
+      reason: `Low free RAM (${Math.round(freeMb)} MB < 2048 MB): heavy Parquet/Chromium/Ollama paused.`,
+    };
+  }
+
+  if (input.onBatteryPower || freeMb < 3072) {
+    return {
+      allowHeavyParquet: false,
+      duckdbMemoryLimit: '512MB',
+      duckdbThreads: 2,
+      httpConcurrency: 2,
+      renderWindowAllowed: !input.onBatteryPower && freeMb >= 2560,
+      reason: input.onBatteryPower
+        ? 'On battery power: throttled to 2 threads and lightweight Overpass/HTTP only.'
+        : `Moderate free RAM (${Math.round(freeMb)} MB < 3072 MB): throttled to 512MB DuckDB / 2 threads.`,
+    };
+  }
+
+  if (freeMb < 6144) {
+    return {
+      allowHeavyParquet: true,
+      duckdbMemoryLimit: '768MB',
+      duckdbThreads: 2,
+      httpConcurrency: 3,
+      renderWindowAllowed: true,
+      reason: `Balanced AC profile (${Math.round(freeMb)} MB free): DuckDB capped at 768MB / 2 threads.`,
+    };
+  }
+
+  return {
+    allowHeavyParquet: true,
+    duckdbMemoryLimit: '1GB',
+    duckdbThreads: 4,
+    httpConcurrency: 4,
+    renderWindowAllowed: true,
+    reason: `Standard AC profile (${Math.round(freeMb)} MB free): up to 1GB DuckDB / 4 threads.`,
+  };
+}
