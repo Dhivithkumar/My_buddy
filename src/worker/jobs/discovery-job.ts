@@ -722,8 +722,15 @@ export async function executeDiscoveryJob(
           'Skipped live Overpass top-up: configure a real contact email in Settings for User-Agent compliance.',
         );
       } else {
+        const businessName = campaign.config.businessName?.trim() || undefined;
+        const osmTargets =
+          campaign.config.categoryCodes.length > 0
+            ? campaign.config.categoryCodes
+            : businessName
+              ? ['business-name']
+              : [];
         let osmHadError = false;
-        for (const catCode of campaign.config.categoryCodes) {
+        for (const catCode of osmTargets) {
           if (checkpoint.osmDoneCategories.includes(catCode)) {
             continue;
           }
@@ -738,7 +745,7 @@ export async function executeDiscoveryJob(
 
           const extCat = extendedByCode.get(catCode);
           const osmTags = extCat?.osmTags ?? [];
-          if (osmTags.length === 0) {
+          if (osmTags.length === 0 && !businessName) {
             checkpoint.osmDoneCategories.push(catCode);
             updateStage({ checkpoint });
             continue;
@@ -747,6 +754,7 @@ export async function executeDiscoveryJob(
           const ql = buildOverpassQuery(
             { osmRelationId: area.osmRelationId, bbox: area.bbox },
             osmTags,
+            businessName ? { businessName } : undefined,
           );
 
           try {
@@ -850,7 +858,15 @@ export async function executeDiscoveryJob(
       checkpoint.stage = 'wikidata_query';
       updateStage({ currentStage: 'wikidata_query', checkpoint });
 
-      for (const catCode of campaign.config.categoryCodes) {
+      const businessName = campaign.config.businessName?.trim() || undefined;
+      const wikidataTargets =
+        campaign.config.categoryCodes.length > 0
+          ? campaign.config.categoryCodes
+          : businessName
+            ? ['business-name']
+            : [];
+
+      for (const catCode of wikidataTargets) {
         if (checkpoint.wikidataDoneCategories.includes(catCode)) continue;
         if (!canContinueDiscovery()) break;
 
@@ -860,9 +876,11 @@ export async function executeDiscoveryJob(
         }
 
         const extCat = extendedByCode.get(catCode);
-        const keywords = extCat?.wikidataTerms.length
-          ? extCat.wikidataTerms
-          : [extCat?.name ?? catCode.replace(/-/g, ' ')];
+        const keywords = businessName
+          ? [businessName]
+          : extCat?.wikidataTerms.length
+            ? extCat.wikidataTerms
+            : [extCat?.name ?? catCode.replace(/-/g, ' ')];
         const sparql = buildWikidataBboxSparqlQuery({
           bbox: area.bbox,
           keywords,

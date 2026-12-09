@@ -3,6 +3,7 @@ import {
   buildCountryPolicyAuditDiff,
   DEFAULT_COUNTRY_COMPLIANCE_POLICY,
   evaluateCountryAndContactCompliance,
+  evaluateCountryDiscoveryEligibility,
 } from '../../../src/core/compliance/countries';
 
 describe('Phase 6b Country Compliance & Contact Policy', () => {
@@ -122,5 +123,17 @@ describe('Phase 6b Country Compliance & Contact Policy', () => {
     expect(diff.changed).toBe(true);
     expect(diff.addedAllow).toEqual(['SG']);
     expect(diff.removedManual).toEqual(['SG']);
+  });
+
+  it('allows international prospecting/discovery across valid ISO countries without weakening outreach rules', () => {
+    for (const code of ['fr', 'DE', 'CA', 'jp', 'BR', 'US', 'IN']) {
+      const res = evaluateCountryDiscoveryEligibility(code);
+      expect(res.allowedForDiscovery).toBe(true);
+      expect(res.normalizedCountry).toBe(code.toUpperCase());
+    }
+
+    const invalid = evaluateCountryDiscoveryEligibility('');
+    expect(invalid.allowedForDiscovery).toBe(false);
+    expect(invalid.normalizedCountry).toBeNull();
   });
 });

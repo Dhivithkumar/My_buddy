@@ -26,6 +26,23 @@ const WikidataResponseSchema = z
   })
   .passthrough();
 
+const DEFAULT_WIKIDATA_LANGUAGES = [
+  '[AUTO_LANGUAGE]',
+  'mul',
+  'en',
+  'fr',
+  'de',
+  'es',
+  'it',
+  'nl',
+  'pt',
+  'ja',
+  'zh',
+  'ar',
+  'hi',
+  'ta',
+] as const;
+
 /**
  * Builds a polite, bounded Wikidata SPARQL query (CC0-1.0 licence) for organizations/businesses
  * inside a bounding box that have an official website (P856) or keyword match.
@@ -34,17 +51,26 @@ export function buildWikidataBboxSparqlQuery(input: {
   bbox: BoundingBox;
   keywords: readonly string[];
   limit?: number;
+  languages?: readonly string[];
 }): string {
   const limit = Math.max(1, Math.min(100, input.limit ?? 40));
   const cleanKeywords = input.keywords
-    .map((k) => k.trim().toLowerCase().replace(/[^a-z0-9\s-]/g, ''))
-    .filter((k) => k.length >= 3)
+    .map((k) => k.trim().toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').trim())
+    .filter((k) => k.length >= 2)
     .slice(0, 5);
 
   const kwRegex = cleanKeywords.length > 0 ? cleanKeywords.join('|') : '';
   const kwFilterClause = kwRegex
     ? `FILTER(REGEX(CONCAT(LCASE(STR(?itemLabel)), " ", LCASE(COALESCE(STR(?desc), ""))), "${kwRegex}"))`
     : '';
+
+  const languages = (input.languages && input.languages.length > 0
+    ? input.languages
+    : DEFAULT_WIKIDATA_LANGUAGES
+  )
+    .map((lang) => lang.trim().replace(/[^a-zA-Z0-9_[\]-]/g, ''))
+    .filter(Boolean);
+  const languageParam = languages.length > 0 ? languages.join(',') : '[AUTO_LANGUAGE],mul,en';
 
   return `
 SELECT DISTINCT ?item ?itemLabel ?website ?phone ?coord ?desc WHERE {
@@ -57,7 +83,7 @@ SELECT DISTINCT ?item ?itemLabel ?website ?phone ?coord ?desc WHERE {
   OPTIONAL { ?item wdt:P856 ?website . }
   OPTIONAL { ?item wdt:P1329 ?phone . }
   SERVICE wikibase:label {
-    bd:serviceParam wikibase:language "en" .
+    bd:serviceParam wikibase:language "${languageParam}" .
     ?item rdfs:label ?itemLabel .
     ?item schema:description ?desc .
   }

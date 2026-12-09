@@ -46,6 +46,18 @@ function buildTagFilterClause(tagExpression: string): string {
   return `["${key}"="${val}"]`;
 }
 
+export interface BuildOverpassQueryOptions {
+  businessName?: string;
+}
+
+function escapeOverpassRegex(input: string): string {
+  return input
+    .trim()
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"')
+    .replace(/[.*+?^${}()|[\]]/g, '\\$&');
+}
+
 /**
  * Builds an Overpass QL query using the Blueprint v2 pattern:
  * `[out:json][timeout:60]; ... out tags center;`
@@ -53,8 +65,10 @@ function buildTagFilterClause(tagExpression: string): string {
 export function buildOverpassQuery(
   area: { osmRelationId?: number | null; bbox: BoundingBox },
   osmTags: readonly string[],
+  options?: BuildOverpassQueryOptions,
 ): string {
-  if (osmTags.length === 0) {
+  const businessName = options?.businessName?.trim();
+  if (osmTags.length === 0 && !businessName) {
     throw new Error('At least one OSM tag mapping is required for Overpass query');
   }
 
@@ -72,12 +86,35 @@ export function buildOverpassQuery(
     lines.push(`area(${3600000000 + area.osmRelationId})->.searchArea;`);
   }
   lines.push('(');
-  for (const tagExpr of osmTags) {
-    const clause = buildTagFilterClause(tagExpr);
-    lines.push(`  node${clause}${areaFilter};`);
-    lines.push(`  way${clause}${areaFilter};`);
-    lines.push(`  relation${clause}${areaFilter};`);
+
+  if (businessName) {
+    const escapedName = escapeOverpassRegex(businessName);
+    const nameClauses = [`["name"~"${escapedName}",i]`, `["brand"~"${escapedName}",i]`];
+    if (osmTags.length === 0) {
+      for (const nameClause of nameClauses) {
+        lines.push(`  node${nameClause}${areaFilter};`);
+        lines.push(`  way${nameClause}${areaFilter};`);
+        lines.push(`  relation${nameClause}${areaFilter};`);
+      }
+    } else {
+      for (const tagExpr of osmTags) {
+        const clause = buildTagFilterClause(tagExpr);
+        for (const nameClause of nameClauses) {
+          lines.push(`  node${clause}${nameClause}${areaFilter};`);
+          lines.push(`  way${clause}${nameClause}${areaFilter};`);
+          lines.push(`  relation${clause}${nameClause}${areaFilter};`);
+        }
+      }
+    }
+  } else {
+    for (const tagExpr of osmTags) {
+      const clause = buildTagFilterClause(tagExpr);
+      lines.push(`  node${clause}${areaFilter};`);
+      lines.push(`  way${clause}${areaFilter};`);
+      lines.push(`  relation${clause}${areaFilter};`);
+    }
   }
+
   lines.push(');');
   lines.push('out tags center;');
   return lines.join('\n');
