@@ -18,6 +18,7 @@ import { QuotaRepository } from '../../src/db/repo/quota-repo';
 import { ServiceRepository } from '../../src/db/repo/service-repo';
 import { GlobalRateGovernor } from '../../src/worker/governor';
 import { executeDiscoveryJob } from '../../src/worker/jobs/discovery-job';
+import { qualifyPendingCampaignBusinesses } from '../../src/worker/jobs/discovery-qualifier';
 
 const DATA_DIR = path.resolve(__dirname, '../../data');
 const FIXTURES_DIR = path.resolve(__dirname, '../fixtures');
@@ -202,6 +203,213 @@ describe('Discovery crash recovery, pause/resume, and idempotency', () => {
       expect(businessesAfterSecond).toHaveLength(businessesAfterFirst.length);
     } finally {
       db2.close();
+    }
+  });
+
+  it('continues to Wikidata and completes when Overpass fails', async () => {
+    const dbPath = createTempDbPath();
+    const nominatimFixtures = JSON.parse(
+      fs.readFileSync(path.join(FIXTURES_DIR, 'nominatim-tiruppur.json'), 'utf8'),
+    ) as { single: unknown };
+
+    const db = openDatabase({ dbPath });
+    try {
+      runMigrations(db);
+      const serviceRepo = new ServiceRepository(db);
+      const playbookRepo = new PlaybookRepository(db);
+      const campaignRepo = new CampaignRepository(db);
+      const discoveryRepo = new DiscoveryRepository(db);
+      const quotaRepo = new QuotaRepository(db);
+
+      quotaRepo.updateGovernorSettings({ nominatimContactEmail: 'ops@example.com' });
+
+      const svc = serviceRepo.create({
+        code: 'web_setup',
+        name: 'Website Setup',
+        description: 'Clinic & workshop website.',
+        portfolioUrls: [],
+        active: true,
+      });
+
+      const categories = parseAndValidateCategories(CATEGORIES_JSON).categories;
+      const bundle = loadAllPlaybooks(readWorkspacePlaybooks(), CATEGORIES_JSON, [svc]);
+      playbookRepo.seedDefaultsIfMissing(bundle.playbooks.map((p) => p.rules));
+      const playbooks = playbookRepo.list(categories, [svc]);
+
+      const campaign = campaignRepo.create(
+        {
+          name: 'Overpass Fallback Test',
+          pipelineMode: 'full_pipeline',
+          goalQualifiedCount: 5,
+          config: {
+            locations: [{ country: 'India', state: 'Tamil Nadu', city: 'Tiruppur' }],
+            categoryCodes: ['dental'],
+            serviceCodes: ['web_setup'],
+            targetCount: 5,
+            websiteFilter: 'all',
+            minScore: 0,
+            contactRequirement: 'any',
+          },
+        },
+        categories,
+        playbooks,
+        [svc],
+      );
+
+      const run = discoveryRepo.createRun(campaign.id, null);
+
+      const wikidataResponse = {
+        results: {
+          bindings: [
+            {
+              item: { value: 'http://www.wikidata.org/entity/Q999001' },
+              itemLabel: { value: 'Fallback Dental Clinic' },
+              coord: { value: 'Point(77.3411 11.1085)' },
+            },
+          ],
+        },
+      };
+
+      const fetchImpl = vi.fn(async (url: string | URL | Request) => {
+        const urlStr = String(url);
+        if (urlStr.includes('nominatim')) {
+          return new Response(JSON.stringify(nominatimFixtures.single), { status: 200 });
+        }
+        if (urlStr.includes('overpass')) {
+          return new Response('overpass outage', { status: 503 });
+        }
+        if (urlStr.includes('wikidata.org')) {
+          return new Response(JSON.stringify(wikidataResponse), { status: 200 });
+        }
+        return new Response('not found', { status: 404 });
+      });
+
+      const governor = new GlobalRateGovernor({
+        quotaRepo,
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+        sleepMs: async () => undefined,
+      });
+
+      const result = await executeDiscoveryJob(
+        {
+          db,
+          governor,
+          categories,
+          denylistDomains: DENYLIST,
+        },
+        { campaignId: campaign.id, runId: run.id },
+        new AbortController().signal,
+      );
+
+      expect(result.state).toBe('completed');
+      expect(result.checkpoint.osmStatus).toBe('failed');
+      expect(result.sourceCoverage.osm_overpass?.status).toBe('error');
+      expect(result.sourceCoverage.wikidata?.retrieved).toBe(1);
+      expect(result.qualifiedMatchedCount).toBe(1);
+    } finally {
+      db.close();
+    }
+  });
+
+  it('qualifies more than 30 pending discovered businesses without truncating', async () => {
+    const dbPath = createTempDbPath();
+    const db = openDatabase({ dbPath });
+    try {
+      runMigrations(db);
+      const serviceRepo = new ServiceRepository(db);
+      const playbookRepo = new PlaybookRepository(db);
+      const campaignRepo = new CampaignRepository(db);
+      const businessRepo = new BusinessRepository(db);
+      const quotaRepo = new QuotaRepository(db);
+
+      const svc = serviceRepo.create({
+        code: 'web_setup',
+        name: 'Website Setup',
+        description: 'Clinic & workshop website.',
+        portfolioUrls: [],
+        active: true,
+      });
+
+      const categories = parseAndValidateCategories(CATEGORIES_JSON).categories;
+      const bundle = loadAllPlaybooks(readWorkspacePlaybooks(), CATEGORIES_JSON, [svc]);
+      playbookRepo.seedDefaultsIfMissing(bundle.playbooks.map((p) => p.rules));
+      const playbooks = playbookRepo.list(categories, [svc]);
+
+      const campaign = campaignRepo.create(
+        {
+          name: 'Large Batch Qualification Test',
+          pipelineMode: 'full_pipeline',
+          goalQualifiedCount: 50,
+          config: {
+            locations: [{ country: 'India', state: 'Tamil Nadu', city: 'Tiruppur' }],
+            categoryCodes: ['dental'],
+            serviceCodes: ['web_setup'],
+            targetCount: 50,
+            websiteFilter: 'all',
+            minScore: 0,
+            contactRequirement: 'any',
+          },
+        },
+        categories,
+        playbooks,
+        [svc],
+      );
+
+      const candidates = Array.from({ length: 35 }, (_, idx) => ({
+        sourceCode: 'osm_overpass' as const,
+        sourceRef: `node/batch-${idx + 1}`,
+        recordLicence: 'ODbL',
+        displayName: `Smile Care Center Alpha-${String.fromCharCode(65 + (idx % 26))}-${idx + 100}`,
+        categoryCode: 'dental',
+        lat: 11.1 + idx * 0.01,
+        lon: 77.34 + idx * 0.01,
+        address: { street: `${idx + 100} Distinct Ave`, city: 'Tiruppur', state: 'Tamil Nadu', countryCode: 'IN' },
+        city: 'Tiruppur',
+        state: 'Tamil Nadu',
+        countryCode: 'IN',
+        phoneRaw: null,
+        websiteRaw: null,
+        emailRaw: null,
+        notes: null,
+        rawPayload: { idx },
+      }));
+
+      businessRepo.ingestCandidatesBatch(candidates, {
+        campaignId: campaign.id,
+        denylistDomains: DENYLIST,
+        fallbackCountryCode: 'IN',
+      });
+
+      const governor = new GlobalRateGovernor({
+        quotaRepo,
+        fetchImpl: (async () => new Response('', { status: 404 })) as unknown as typeof fetch,
+        sleepMs: async () => undefined,
+      });
+
+      const summary = await qualifyPendingCampaignBusinesses(
+        db,
+        {
+          campaign,
+          categories,
+          denylistDomains: DENYLIST,
+          governor,
+        },
+        {
+          qualifiedGoal: 50,
+          existingCoverage: {
+            // Simulate stale raw count larger than deduplicated count
+            osm_overpass: { retrieved: 99, qualified: 0, status: 'ready' },
+          },
+        },
+        new AbortController().signal,
+      );
+
+      expect(summary.rawCheckedCount).toBe(35);
+      expect(summary.qualifiedMatchedCount).toBe(35);
+      expect(summary.sourceCoverage.osm_overpass?.retrieved).toBe(35);
+      expect(summary.sourceCoverage.osm_overpass?.qualified).toBe(35);
+    } finally {
+      db.close();
     }
   });
 });

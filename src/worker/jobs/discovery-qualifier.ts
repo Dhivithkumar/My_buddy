@@ -20,8 +20,9 @@ export interface CampaignQualificationSummary {
   sourceCoverage: Record<string, SourceCoverageStats>;
 }
 
+const SAFE_MAX_QUALIFY_LIMIT = 1500;
+
 function matchesWebsiteFilter(
-  db: SqliteDatabase,
   businessId: string,
   websiteFilter: CampaignRecord['config']['websiteFilter'],
   intelRepo: IntelQueryRepository,
@@ -62,7 +63,7 @@ function matchesWebsiteFilter(
     }
     default: {
       const _exhaustive: never = websiteFilter;
-      return Boolean(_exhaustive && db);
+      return Boolean(_exhaustive);
     }
   }
 }
@@ -108,16 +109,89 @@ function matchesScoreThreshold(
   return (latest?.displayedTotal ?? latest?.total ?? 0) >= minScore;
 }
 
+function isBusinessQualifiedForCampaign(
+  db: SqliteDatabase,
+  campaign: CampaignRecord,
+  businessId: string,
+  repos: {
+    intelRepo: IntelQueryRepository;
+    factRepo: FactRepository;
+    oppRepo: OpportunityRepository;
+    contactRepo: ContactPointRepository;
+    scoreRepo: ScoreRepository;
+  },
+): boolean {
+  const okWebsite = matchesWebsiteFilter(
+    businessId,
+    campaign.config.websiteFilter,
+    repos.intelRepo,
+    repos.factRepo,
+    repos.oppRepo,
+  );
+  if (!okWebsite) {
+    return false;
+  }
+  const okContact = matchesContactRequirement(
+    db,
+    businessId,
+    campaign.config.contactRequirement,
+    repos.contactRepo,
+  );
+  if (!okContact) {
+    return false;
+  }
+  return matchesScoreThreshold(
+    businessId,
+    campaign.id,
+    campaign.config.minScore,
+    repos.scoreRepo,
+  );
+}
+
+/**
+ * Computes deduplicated per-source retrieved business counts for a campaign,
+ * preserving existing status and qualified counts.
+ */
+export function syncCampaignSourceCoverageRetrieved(
+  db: SqliteDatabase,
+  campaignId: string,
+  existingCoverage: Record<string, SourceCoverageStats> = {},
+): Record<string, SourceCoverageStats> {
+  const rows = db
+    .prepare<[string], { source_code: string; retrieved: number }>(
+      `SELECT s.code AS source_code, COUNT(DISTINCT cb.business_id) AS retrieved
+       FROM campaign_business cb
+       JOIN business_source_link bsl ON bsl.business_id = cb.business_id
+       JOIN raw_record rr ON rr.id = bsl.raw_record_id
+       JOIN source s ON s.id = rr.source_id
+       WHERE cb.campaign_id = ?
+       GROUP BY s.code`,
+    )
+    .all(campaignId);
+
+  const coverage: Record<string, SourceCoverageStats> = { ...existingCoverage };
+  for (const row of rows) {
+    coverage[row.source_code] = {
+      retrieved: row.retrieved,
+      qualified: coverage[row.source_code]?.qualified ?? 0,
+      status: coverage[row.source_code]?.status ?? 'ready',
+    };
+  }
+  return coverage;
+}
+
 export function evaluateQualifiedMatchesForCampaign(
   db: SqliteDatabase,
   campaign: CampaignRecord,
   existingCoverage: Record<string, SourceCoverageStats> = {},
 ): CampaignQualificationSummary {
-  const intelRepo = new IntelQueryRepository(db);
-  const factRepo = new FactRepository(db);
-  const oppRepo = new OpportunityRepository(db);
-  const contactRepo = new ContactPointRepository(db);
-  const scoreRepo = new ScoreRepository(db);
+  const repos = {
+    intelRepo: new IntelQueryRepository(db),
+    factRepo: new FactRepository(db),
+    oppRepo: new OpportunityRepository(db),
+    contactRepo: new ContactPointRepository(db),
+    scoreRepo: new ScoreRepository(db),
+  };
 
   const campaignBusinesses = db
     .prepare<[string], { business_id: string; stage: string }>(
@@ -160,21 +234,7 @@ export function evaluateQualifiedMatchesForCampaign(
     }
     rawCheckedCount += 1;
 
-    const okWebsite = matchesWebsiteFilter(
-      db,
-      row.business_id,
-      campaign.config.websiteFilter,
-      intelRepo,
-      factRepo,
-      oppRepo,
-    );
-    const okContact =
-      okWebsite &&
-      matchesContactRequirement(db, row.business_id, campaign.config.contactRequirement, contactRepo);
-    const okScore =
-      okContact && matchesScoreThreshold(row.business_id, campaign.id, campaign.config.minScore, scoreRepo);
-
-    if (okScore) {
+    if (isBusinessQualifiedForCampaign(db, campaign, row.business_id, repos)) {
       qualifiedMatchedCount += 1;
       for (const srcCode of sourcesByBiz.get(row.business_id) ?? []) {
         const entry = sourceCounts.get(srcCode);
@@ -188,7 +248,7 @@ export function evaluateQualifiedMatchesForCampaign(
   const coverage: Record<string, SourceCoverageStats> = { ...existingCoverage };
   for (const [sourceCode, counts] of sourceCounts.entries()) {
     coverage[sourceCode] = {
-      retrieved: Math.max(counts.retrieved, coverage[sourceCode]?.retrieved ?? 0),
+      retrieved: counts.retrieved,
       qualified: counts.qualified,
       status: coverage[sourceCode]?.status ?? 'ready',
     };
@@ -225,7 +285,10 @@ export async function qualifyPendingCampaignBusinesses(
   signal: AbortSignal,
 ): Promise<CampaignQualificationSummary> {
   const bundleRepo = new ResearchBundleRepository(db);
-  const limit = Math.max(1, Math.min(100, options.maxBatchSize ?? 30));
+  const limit = Math.max(
+    1,
+    Math.min(SAFE_MAX_QUALIFY_LIMIT, options.maxBatchSize ?? SAFE_MAX_QUALIFY_LIMIT),
+  );
 
   const pendingRows = db
     .prepare<[string, number], { business_id: string }>(
@@ -238,24 +301,40 @@ export async function qualifyPendingCampaignBusinesses(
     )
     .all(deps.campaign.id, limit);
 
-  let latestSummary = evaluateQualifiedMatchesForCampaign(
+  const initialSummary = evaluateQualifiedMatchesForCampaign(
     db,
     deps.campaign,
     options.existingCoverage ?? {},
   );
+  let qualifiedMatchedCount = initialSummary.qualifiedMatchedCount;
+  let processedCount = 0;
+
+  const repos = {
+    intelRepo: new IntelQueryRepository(db),
+    factRepo: new FactRepository(db),
+    oppRepo: new OpportunityRepository(db),
+    contactRepo: new ContactPointRepository(db),
+    scoreRepo: new ScoreRepository(db),
+  };
 
   for (const row of pendingRows) {
     if (signal.aborted) {
       break;
     }
-    if (latestSummary.qualifiedMatchedCount >= options.qualifiedGoal) {
+    if (qualifiedMatchedCount >= options.qualifiedGoal) {
       break;
     }
 
     if (deps.memoryGuard) {
       while (deps.memoryGuard.sample().paused) {
         if (signal.aborted) {
-          return latestSummary;
+          return processedCount === 0
+            ? initialSummary
+            : evaluateQualifiedMatchesForCampaign(
+                db,
+                deps.campaign,
+                initialSummary.sourceCoverage,
+              );
         }
         await new Promise((resolve) => setTimeout(resolve, 500));
       }
@@ -299,12 +378,19 @@ export async function qualifyPendingCampaignBusinesses(
       signal,
     );
 
-    latestSummary = evaluateQualifiedMatchesForCampaign(
-      db,
-      deps.campaign,
-      latestSummary.sourceCoverage,
-    );
+    processedCount += 1;
+    if (isBusinessQualifiedForCampaign(db, deps.campaign, row.business_id, repos)) {
+      qualifiedMatchedCount += 1;
+    }
   }
 
-  return latestSummary;
+  if (processedCount === 0) {
+    return initialSummary;
+  }
+
+  return evaluateQualifiedMatchesForCampaign(
+    db,
+    deps.campaign,
+    initialSummary.sourceCoverage,
+  );
 }
