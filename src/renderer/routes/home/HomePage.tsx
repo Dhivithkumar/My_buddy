@@ -179,7 +179,7 @@ export function HomePage({
         <div>
           <h2 className="text-2xl font-semibold text-white">Welcome back to My Buddy AI</h2>
           <p className="mt-1 text-sm text-slate-400">
-            Find local businesses that need your digital services, check their websites, and manage outreach in one place.
+            Find businesses without websites worldwide, discover their contact emails, and manage outreach in one place.
           </p>
         </div>
 
@@ -189,12 +189,19 @@ export function HomePage({
             onClick={() => onFindClients()}
             className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-500"
           >
-            Find New Clients
+            Find Businesses Without Websites &amp; Emails
+          </button>
+          <button
+            type="button"
+            onClick={() => onViewLeads('no_website_with_email')}
+            className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-sm font-medium text-emerald-200 hover:bg-emerald-500/25"
+          >
+            No Website + Email Leads
           </button>
           <button
             type="button"
             onClick={() => onViewLeads('best_opportunities')}
-            className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-sm font-medium text-emerald-200 hover:bg-emerald-500/25"
+            className="rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm font-medium text-slate-100 hover:bg-slate-800"
           >
             View Best Leads
           </button>

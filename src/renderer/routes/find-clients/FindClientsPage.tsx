@@ -31,20 +31,20 @@ const CONTACT_REQ_OPTIONS: Array<{ value: ContactRequirement; label: string }> =
 
 const QUICK_SEARCH_PRESETS: Array<{ label: string; prompt: string }> = [
   {
-    label: 'Furniture Stores in Tiruppur (No Website)',
-    prompt: 'Find 50 furniture stores in Tiruppur that do not have a website',
+    label: 'Plumbers in Austin, US (No Website + Email)',
+    prompt: 'Find 50 plumbing businesses in Austin, TX, US that do not have a website with email',
   },
   {
-    label: 'Coimbatore Restaurants (Outdated Site)',
-    prompt: 'Find 50 restaurants in Coimbatore with outdated websites and emails',
+    label: 'Furniture Stores in London, GB (No Website)',
+    prompt: 'Find 50 furniture stores in London, GB that do not have a website',
   },
   {
-    label: 'Bengaluru Dental Clinics',
-    prompt: 'Find 50 dental clinics in Bengaluru, Karnataka, IN that need online booking',
+    label: 'Bakeries in Berlin, DE (No Website + Email)',
+    prompt: 'Find 50 bakeries in Berlin, DE that do not have a website with email',
   },
   {
-    label: 'Textiles in Tiruppur (No Website)',
-    prompt: 'Find 50 textile manufacturing businesses in Tiruppur that do not have a website',
+    label: 'Textiles in Tiruppur, IN (No Website)',
+    prompt: 'Find 50 textile manufacturing businesses in Tiruppur, Tamil Nadu, IN that do not have a website',
   },
 ];
 
@@ -59,23 +59,24 @@ export function FindClientsPage({
   );
   const [activeCampaignId, setActiveCampaignId] = useState<string | null>(initialCampaignId);
   const [nlPrompt, setNlPrompt] = useState('');
-  const [city, setCity] = useState('Tiruppur');
-  const [stateRegion, setStateRegion] = useState('Tamil Nadu');
-  const [country, setCountry] = useState('IN');
+  const [businessName, setBusinessName] = useState('');
+  const [city, setCity] = useState('');
+  const [stateRegion, setStateRegion] = useState('');
+  const [country, setCountry] = useState('');
   const [selectedCategories, setSelectedCategories] = useState<string[]>(['textile-manufacturing']);
   const [customNicheInput, setCustomNicheInput] = useState('');
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
   const [targetCount, setTargetCount] = useState(50);
-  const [websiteFilter, setWebsiteFilter] = useState<WebsiteFilter>('all');
-  const [contactReq, setContactReq] = useState<ContactRequirement>('any');
+  const [websiteFilter, setWebsiteFilter] = useState<WebsiteFilter>('no_website_found');
+  const [contactReq, setContactReq] = useState<ContactRequirement>('email');
   const [inlineGovernorEmail, setInlineGovernorEmail] = useState('');
   const [banner, setBanner] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
 
   // Direct Website / Business List Intake state
   const [urlListText, setUrlListText] = useState('');
   const [urlListCategory, setUrlListCategory] = useState('textile-manufacturing');
-  const [urlListCity, setUrlListCity] = useState('Tiruppur');
-  const [urlListCountry, setUrlListCountry] = useState('IN');
+  const [urlListCity, setUrlListCity] = useState('');
+  const [urlListCountry, setUrlListCountry] = useState('');
 
   useEffect(() => {
     if (initialMode) {
@@ -202,12 +203,18 @@ export function FindClientsPage({
       const categoryNames = selectedCategories
         .map((code) => categories.find((c) => c.code === code)?.name ?? code)
         .join(' & ');
-      const presetName = `${categoryNames || 'Clients'} in ${city.trim() || 'City'}`;
+      const trimmedBizName = businessName.trim();
+      const targetLabel = trimmedBizName
+        ? categoryNames
+          ? `${trimmedBizName} (${categoryNames})`
+          : trimmedBizName
+        : categoryNames || 'Clients';
+      const presetName = `${targetLabel} in ${city.trim() || 'City'}`;
       return window.buddy.search.savePreset({
         name: presetName,
         promptText:
           nlPrompt.trim() ||
-          `Find ${targetCount} ${categoryNames || 'businesses'} in ${city.trim()}`,
+          `Find ${targetCount} ${targetLabel} in ${city.trim()}`,
         config: {
           locations: [
             {
@@ -217,6 +224,7 @@ export function FindClientsPage({
             },
           ],
           categoryCodes: selectedCategories,
+          ...(trimmedBizName ? { businessName: trimmedBizName } : {}),
           serviceCodes:
             selectedServices.length > 0 ? selectedServices : [activeServices[0]!.code],
           targetCount,
@@ -292,7 +300,8 @@ export function FindClientsPage({
       const categoryNames = selectedCategories
         .map((code) => categories.find((c) => c.code === code)?.name ?? code)
         .join(' & ');
-      const campaignName = `${categoryNames || 'Businesses'} in ${city.trim()}`;
+      const trimmedBizName = businessName.trim();
+      const campaignName = `${trimmedBizName || categoryNames || 'Businesses'} in ${city.trim()}`;
 
       const created = await window.buddy.campaigns.create({
         name: campaignName,
@@ -308,6 +317,7 @@ export function FindClientsPage({
             },
           ],
           categoryCodes: selectedCategories,
+          ...(trimmedBizName ? { businessName: trimmedBizName } : {}),
           serviceCodes:
             selectedServices.length > 0 ? selectedServices : [activeServices[0]!.code],
           targetCount,
@@ -427,7 +437,7 @@ export function FindClientsPage({
                       interpretPromptMutation.mutate(nlPrompt);
                     }
                   }}
-                  placeholder='Example: "Find 100 furniture stores in Tiruppur that do not have a website"'
+                  placeholder='Example: "Find 50 plumbing businesses in Austin, TX, US without a website and with email"'
                   className="min-w-72 flex-1 rounded-lg border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white focus:border-sky-500 focus:outline-none"
                 />
                 <button
@@ -474,6 +484,7 @@ export function FindClientsPage({
                         setCountry(loc.country);
                       }
                       setSelectedCategories(preset.config.categoryCodes);
+                      setBusinessName(preset.config.businessName ?? '');
                       setSelectedServices(preset.config.serviceCodes);
                       setTargetCount(preset.config.targetCount);
                       setWebsiteFilter(preset.config.websiteFilter);
@@ -500,7 +511,7 @@ export function FindClientsPage({
                     type="text"
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    placeholder="Tiruppur"
+                    placeholder="e.g. Austin, London, Berlin"
                     className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
                   />
                 </label>
@@ -510,7 +521,7 @@ export function FindClientsPage({
                     type="text"
                     value={stateRegion}
                     onChange={(e) => setStateRegion(e.target.value)}
-                    placeholder="Tamil Nadu"
+                    placeholder="e.g. Texas, Bavaria, Tamil Nadu"
                     className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
                   />
                 </label>
@@ -521,11 +532,25 @@ export function FindClientsPage({
                     maxLength={8}
                     value={country}
                     onChange={(e) => setCountry(e.target.value.toUpperCase())}
-                    placeholder="IN"
+                    placeholder="e.g. US, GB, DE, IN"
                     className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
                   />
                 </label>
               </div>
+
+              <label className="flex flex-col gap-1 text-xs text-slate-300">
+                <span>
+                  Business Name <span className="text-slate-400">(optional — search by name + city/country without picking an industry)</span>
+                </span>
+                <input
+                  type="text"
+                  maxLength={120}
+                  value={businessName}
+                  onChange={(e) => setBusinessName(e.target.value)}
+                  placeholder="e.g. Acme Bakery (leave blank to search by business types below)"
+                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                />
+              </label>
 
               {/* Industries + Custom Niche Adder */}
               <div className="space-y-2.5">
@@ -569,7 +594,7 @@ export function FindClientsPage({
                         onClick={() =>
                           setSelectedCategories((prev) =>
                             selected
-                              ? prev.length > 1
+                              ? prev.length > 1 || businessName.trim().length > 0
                                 ? prev.filter((c) => c !== cat.code)
                                 : prev
                               : [...prev, cat.code],
@@ -704,7 +729,14 @@ export function FindClientsPage({
                   <div className="font-semibold text-white">Search Summary</div>
                   <p className="text-slate-300">
                     Search, check websites, and qualify up to <strong>{targetCount}</strong>{' '}
-                    <strong>{selectedCategoryLabels}</strong> leads in{' '}
+                    <strong>
+                      {businessName.trim()
+                        ? selectedCategoryLabels
+                          ? `${businessName.trim()} (${selectedCategoryLabels})`
+                          : businessName.trim()
+                        : selectedCategoryLabels || 'businesses'}
+                    </strong>{' '}
+                    leads in{' '}
                     <strong>
                       {city || '—'}
                       {stateRegion ? `, ${stateRegion}` : ''} ({country || '—'})
@@ -719,7 +751,7 @@ export function FindClientsPage({
                     disabled={
                       savePresetMutation.isPending ||
                       !city.trim() ||
-                      selectedCategories.length === 0 ||
+                      (!businessName.trim() && selectedCategories.length === 0) ||
                       activeServices.length === 0
                     }
                     onClick={() => savePresetMutation.mutate()}
@@ -733,7 +765,7 @@ export function FindClientsPage({
                       startSearchMutation.isPending ||
                       !city.trim() ||
                       !country.trim() ||
-                      selectedCategories.length === 0 ||
+                      (!businessName.trim() && selectedCategories.length === 0) ||
                       activeServices.length === 0
                     }
                     onClick={() => startSearchMutation.mutate()}
@@ -755,7 +787,7 @@ export function FindClientsPage({
             <p className="mt-1 text-xs text-slate-400">
               Paste one website per line, or pipe-delimited rows:{' '}
               <code className="text-slate-300">
-                Business Name | https://example.com | +91 9876543210 | contact@example.com
+                Business Name | https://example.com | +1 512 555 0199 | contact@example.com
               </code>
             </p>
           </div>
@@ -781,7 +813,7 @@ export function FindClientsPage({
                 type="text"
                 value={urlListCity}
                 onChange={(e) => setUrlListCity(e.target.value)}
-                placeholder="Tiruppur"
+                placeholder="e.g. Austin, London, Berlin"
                 className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
               />
             </label>
@@ -792,7 +824,7 @@ export function FindClientsPage({
                 maxLength={2}
                 value={urlListCountry}
                 onChange={(e) => setUrlListCountry(e.target.value.toUpperCase())}
-                placeholder="IN"
+                placeholder="e.g. US, GB, IN"
                 className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
               />
             </label>
@@ -802,7 +834,7 @@ export function FindClientsPage({
             rows={8}
             value={urlListText}
             onChange={(e) => setUrlListText(e.target.value)}
-            placeholder={`https://kovai-furnitures.in\nSri Lakshmi Furniture | https://lakshmifurniture.com | +91 9842211223 | sales@lakshmifurniture.com`}
+            placeholder={`https://acme-plumbing.example\nAcme Plumbing | https://acme-plumbing.example | +1 512 555 0199 | info@acme-plumbing.example`}
             className="w-full rounded-lg border border-slate-700 bg-slate-950 p-3 font-mono text-xs text-white"
           />
 
