@@ -200,6 +200,9 @@ const BASE_PROSPECT_CTE = (campaignIdParam: string | null) => `
   )
 `;
 
+const HAS_ACTIVE_EMAIL_SQL =
+  "EXISTS (SELECT 1 FROM contact_point c WHERE c.business_id = sv.id AND c.suppressed = 0 AND c.verification_level != 'invalid' AND c.type = 'email')";
+
 export class IntelQueryRepository {
   private readonly oppRepo: OpportunityRepository;
   private readonly scoreRepo: ScoreRepository;
@@ -249,8 +252,12 @@ export class IntelQueryRepository {
     }
 
     if (filters.contactQuality) {
-      conditions.push('sv.contact_tier = ?');
-      filterParams.push(filters.contactQuality);
+      if (filters.contactQuality === 'has_email') {
+        conditions.push(HAS_ACTIVE_EMAIL_SQL);
+      } else {
+        conditions.push('sv.contact_tier = ?');
+        filterParams.push(filters.contactQuality);
+      }
     }
 
     if (filters.opportunityOrService?.trim()) {
@@ -290,6 +297,9 @@ export class IntelQueryRepository {
           break;
         case 'no_website':
           conditions.push("sv.website_classification = 'NO_WEBSITE_FOUND'");
+          break;
+        case 'no_website_with_email':
+          conditions.push(`sv.website_classification = 'NO_WEBSITE_FOUND' AND ${HAS_ACTIVE_EMAIL_SQL}`);
           break;
         case 'outdated_website':
           conditions.push("sv.website_classification = 'WEBSITE_POSSIBLY_OUTDATED'");

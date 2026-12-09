@@ -54,6 +54,13 @@ describe('Milestone 1: Home Summary, Quick Filters, Service Presets & WhatsApp E
     const parsed = parseListProspectsInput({ quickFilter: 'best_opportunities' });
     expect(parsed.quickFilter).toBe('best_opportunities');
 
+    const parsedNoSiteEmail = parseListProspectsInput({
+      quickFilter: 'no_website_with_email',
+      contactQuality: 'has_email',
+    });
+    expect(parsedNoSiteEmail.quickFilter).toBe('no_website_with_email');
+    expect(parsedNoSiteEmail.contactQuality).toBe('has_email');
+
     expect(() =>
       parseListProspectsInput({ quickFilter: 'hacked_filter' }),
     ).toThrow(/Invalid IPC payload/i);
@@ -146,5 +153,94 @@ describe('Milestone 1: Home Summary, Quick Filters, Service Presets & WhatsApp E
     expect(intelRepo.listProspects({ quickFilter: 'replied' }).items.map((i) => i.business.id)).toEqual(['b2']);
     expect(intelRepo.listProspects({ quickFilter: 'followup_due' }).items.map((i) => i.business.id)).toEqual(['b1']);
     expect(intelRepo.listProspects({ quickFilter: 'best_opportunities' }).totalCount).toBe(2);
+  });
+
+  it('filters no_website_with_email and has_email while excluding non-NO_WEBSITE_FOUND classifications', () => {
+    const db = createTestDb();
+    const intelRepo = new IntelQueryRepository(db);
+    const now = new Date().toISOString();
+
+    const insertBusiness = db.prepare(
+      `INSERT INTO business (id, display_name, name_norm, category_code, city, country_code, status, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, 'Qualified', ?, ?)`,
+    );
+    const insertWebsite = db.prepare(
+      `INSERT INTO website (id, business_id, url, domain, source_origin, classification, ownership_score, ownership_signals_json, created_at, updated_at)
+       VALUES (?, ?, ?, ?, 'osm_tag', ?, ?, '{}', ?, ?)`,
+    );
+    const insertContact = db.prepare(
+      `INSERT INTO contact_point (id, business_id, type, value, value_norm, verification_level, is_primary, suppressed, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
+    );
+
+    // b_mx: NO_WEBSITE_FOUND + mx_present email (no source_evidence_id) -> included in no_website_with_email & has_email
+    insertBusiness.run('b_mx', 'NoSite MX', 'nosite mx', 'dental', 'Austin', 'US', now, now);
+    insertWebsite.run('w_mx', 'b_mx', 'https://none.invalid', 'none.invalid', 'NO_WEBSITE_FOUND', 0, now, now);
+    insertContact.run('c_mx', 'b_mx', 'email', 'mx@nosite.test', 'mx@nosite.test', 'mx_present', 0, now, now);
+
+    // b_syn: NO_WEBSITE_FOUND + syntax_valid email -> included in no_website_with_email & has_email (not sendable_email)
+    insertBusiness.run('b_syn', 'NoSite Syntax', 'nosite syntax', 'dental', 'Austin', 'US', now, now);
+    insertWebsite.run('w_syn', 'b_syn', 'https://none.invalid', 'none.invalid', 'NO_WEBSITE_FOUND', 0, now, now);
+    insertContact.run('c_syn', 'b_syn', 'email', 'syn@nosite.test', 'syn@nosite.test', 'syntax_valid', 0, now, now);
+
+    // b_hc: NO_WEBSITE_FOUND + human_confirmed email -> included in no_website_with_email, has_email & sendable_email
+    insertBusiness.run('b_hc', 'NoSite Confirmed', 'nosite confirmed', 'dental', 'Austin', 'US', now, now);
+    insertWebsite.run('w_hc', 'b_hc', 'https://none.invalid', 'none.invalid', 'NO_WEBSITE_FOUND', 0, now, now);
+    insertContact.run('c_hc', 'b_hc', 'email', 'hc@nosite.test', 'hc@nosite.test', 'human_confirmed', 0, now, now);
+
+    // b_phone: NO_WEBSITE_FOUND + phone only -> included in no_website, excluded from no_website_with_email & has_email
+    insertBusiness.run('b_phone', 'NoSite PhoneOnly', 'nosite phoneonly', 'dental', 'Austin', 'US', now, now);
+    insertWebsite.run('w_phone', 'b_phone', 'https://none.invalid', 'none.invalid', 'NO_WEBSITE_FOUND', 0, now, now);
+    insertContact.run('c_phone', 'b_phone', 'phone', '+15125550100', '+15125550100', 'syntax_valid', 0, now, now);
+
+    // b_inv: NO_WEBSITE_FOUND + invalid/suppressed email -> excluded from no_website_with_email & has_email
+    insertBusiness.run('b_inv', 'NoSite InvalidEmail', 'nosite invalidemail', 'dental', 'Austin', 'US', now, now);
+    insertWebsite.run('w_inv', 'b_inv', 'https://none.invalid', 'none.invalid', 'NO_WEBSITE_FOUND', 0, now, now);
+    insertContact.run('c_inv1', 'b_inv', 'email', 'bad@nosite.test', 'bad@nosite.test', 'invalid', 0, now, now);
+    insertContact.run('c_inv2', 'b_inv', 'email', 'sup@nosite.test', 'sup@nosite.test', 'mx_present', 1, now, now);
+
+    // b_insuf: INSUFFICIENT_EVIDENCE + email -> excluded from no_website & no_website_with_email, included in has_email
+    insertBusiness.run('b_insuf', 'Insufficient Ev', 'insufficient ev', 'dental', 'Austin', 'US', now, now);
+    insertWebsite.run('w_insuf', 'b_insuf', 'https://none.invalid', 'none.invalid', 'INSUFFICIENT_EVIDENCE', 0, now, now);
+    insertContact.run('c_insuf', 'b_insuf', 'email', 'info@insuf.test', 'info@insuf.test', 'mx_present', 0, now, now);
+
+    // b_inacc: WEBSITE_INACCESSIBLE + email -> excluded from no_website & no_website_with_email
+    insertBusiness.run('b_inacc', 'Inaccessible Site', 'inaccessible site', 'dental', 'Austin', 'US', now, now);
+    insertWebsite.run('w_inacc', 'b_inacc', 'https://down.test', 'down.test', 'WEBSITE_INACCESSIBLE', 60, now, now);
+    insertContact.run('c_inacc', 'b_inacc', 'email', 'info@down.test', 'info@down.test', 'mx_present', 0, now, now);
+
+    // b_conf: CONFIRMED_OFFICIAL_WEBSITE (e.g. different-named site caught in Phase 2) + email -> excluded from no_website & no_website_with_email
+    insertBusiness.run('b_conf', 'Confirmed DiffName', 'confirmed diffname', 'dental', 'Austin', 'US', now, now);
+    insertWebsite.run('w_conf', 'b_conf', 'https://brand-group.test', 'brand-group.test', 'CONFIRMED_OFFICIAL_WEBSITE', 92, now, now);
+    insertContact.run('c_conf', 'b_conf', 'email', 'hello@brand-group.test', 'hello@brand-group.test', 'published_on_official_site', 0, now, now);
+
+    const noWebsiteIds = intelRepo
+      .listProspects({ quickFilter: 'no_website', sortBy: 'name_asc' })
+      .items.map((i) => i.business.id);
+    expect(noWebsiteIds).toEqual(['b_hc', 'b_inv', 'b_mx', 'b_phone', 'b_syn']);
+
+    const noWebsiteWithEmailIds = intelRepo
+      .listProspects({ quickFilter: 'no_website_with_email', sortBy: 'name_asc' })
+      .items.map((i) => i.business.id);
+    expect(noWebsiteWithEmailIds).toEqual(['b_hc', 'b_mx', 'b_syn']);
+
+    const combinedIds = intelRepo
+      .listProspects({
+        websiteClassification: 'NO_WEBSITE_FOUND',
+        contactQuality: 'has_email',
+        sortBy: 'name_asc',
+      })
+      .items.map((i) => i.business.id);
+    expect(combinedIds).toEqual(['b_hc', 'b_mx', 'b_syn']);
+
+    const hasEmailIds = intelRepo
+      .listProspects({ contactQuality: 'has_email', sortBy: 'name_asc' })
+      .items.map((i) => i.business.id);
+    expect(hasEmailIds).toEqual(['b_conf', 'b_inacc', 'b_insuf', 'b_hc', 'b_mx', 'b_syn']);
+
+    const sendableEmailIds = intelRepo
+      .listProspects({ contactQuality: 'sendable_email', sortBy: 'name_asc' })
+      .items.map((i) => i.business.id);
+    expect(sendableEmailIds).toEqual(['b_conf', 'b_hc']);
   });
 });

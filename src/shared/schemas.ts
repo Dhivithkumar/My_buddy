@@ -1065,6 +1065,7 @@ export type GetBusinessIntelBundleInput = z.input<typeof GetBusinessIntelBundleI
 export const LeadsQuickFilterSchema = z.enum([
   'best_opportunities',
   'no_website',
+  'no_website_with_email',
   'outdated_website',
   'website_problems',
   'verified_email',
@@ -1113,7 +1114,7 @@ export const ListProspectsInputSchema = z
       ])
       .optional(),
     contactQuality: z
-      .enum(['sendable_email', 'phone_only', 'social_only', 'none'])
+      .enum(['sendable_email', 'has_email', 'phone_only', 'social_only', 'none'])
       .optional(),
     quickFilter: LeadsQuickFilterSchema.optional(),
     opportunityOrService: z.string().trim().max(100).optional(),
