@@ -71,11 +71,13 @@ function validateMvpBounds(
   locations: ReadonlyArray<{ country: string; state: string; city: string }>,
   categoryCodes: readonly string[],
   targetCount: number,
+  businessName?: string,
 ): void {
   const errors = validateCampaignMvpBounds(campaignName, {
     locations: [...locations],
     categoryCodes: [...categoryCodes],
     targetCount,
+    businessName,
   });
   if (errors.length > 0) {
     throw new Error(errors[0]!);
@@ -443,6 +445,7 @@ export async function executeDiscoveryJob(
       campaign.config.locations,
       campaign.config.categoryCodes,
       campaign.config.targetCount,
+      campaign.config.businessName,
     );
     discoveryRepo.appendEvent(
       campaign.id,
@@ -536,6 +539,7 @@ export async function executeDiscoveryJob(
               bbox: area.bbox,
               categoryCodes: campaign.config.categoryCodes,
               customCategoryTerms: customOvertureTerms,
+              businessName: campaign.config.businessName,
               limit: Math.min(pageSize, remainingRawBudget()),
               offset: checkpoint.overtureOffset,
             },
@@ -548,9 +552,12 @@ export async function executeDiscoveryJob(
           );
           anySourceSucceeded = true;
           checkpoint.overtureOffset += rows.length;
+          const overtureFallbackCategory =
+            campaign.config.categoryCodes[0] ??
+            (campaign.config.businessName?.trim() ? 'business-name' : 'dental');
           const mapped = rows
             .map((r) =>
-              mapOvertureRowToCandidate(r, campaign.config.categoryCodes[0] ?? 'dental'),
+              mapOvertureRowToCandidate(r, overtureFallbackCategory),
             )
             .filter((c): c is DiscoveryRawCandidate => c !== null);
           const filtered = filterCandidatesByBbox(mapped, area.bbox);
@@ -643,6 +650,7 @@ export async function executeDiscoveryJob(
             countryCode: area.countryCode ?? undefined,
             categoryCodes: campaign.config.categoryCodes,
             customCategoryTerms: customFsqTerms,
+            businessName: campaign.config.businessName,
             limit: Math.min(pageSize, remainingRawBudget()),
             offset: checkpoint.fsqOffset,
           });
@@ -654,9 +662,12 @@ export async function executeDiscoveryJob(
           );
           anySourceSucceeded = true;
           checkpoint.fsqOffset += rows.length;
+          const fsqFallbackCategory =
+            campaign.config.categoryCodes[0] ??
+            (campaign.config.businessName?.trim() ? 'business-name' : 'restaurant');
           const mapped = rows
             .map((r) =>
-              mapFoursquareRowToCandidate(r, campaign.config.categoryCodes[0] ?? 'restaurant'),
+              mapFoursquareRowToCandidate(r, fsqFallbackCategory),
             )
             .filter((c): c is DiscoveryRawCandidate => c !== null);
 
@@ -954,6 +965,62 @@ export async function executeDiscoveryJob(
 
       checkpoint.wikidataStatus = 'ready';
       updateStage({ checkpoint });
+    }
+
+    const businessNameNeedle = campaign.config.businessName?.trim() || undefined;
+    if (businessNameNeedle && run.counters.retrieved === 0 && canContinueDiscovery()) {
+      const syntheticCandidate: DiscoveryRawCandidate = {
+        sourceCode: 'manual',
+        sourceRef: `manual_search:${campaign.id}:${businessNameNeedle.toLowerCase()}`,
+        recordLicence: null,
+        displayName: businessNameNeedle,
+        categoryCode: campaign.config.categoryCodes[0] ?? 'business-name',
+        lat: null,
+        lon: null,
+        address: {
+          ...(location.city ? { locality: location.city } : {}),
+          ...(location.state ? { region: location.state } : {}),
+          ...(area.countryCode ? { countryCode: area.countryCode } : {}),
+        },
+        city: location.city || null,
+        state: location.state || null,
+        countryCode: area.countryCode,
+        phoneRaw: null,
+        websiteRaw: null,
+        emailRaw: null,
+        notes: 'manual_search',
+        rawPayload: {
+          sourceName: 'manual_search',
+          businessName: businessNameNeedle,
+          locality: location.city || null,
+          countryCode: area.countryCode,
+        },
+      };
+
+      const batchRes = await ingestInBatches(
+        businessRepo,
+        discoveryRepo,
+        run,
+        [syntheticCandidate],
+        {
+          campaignId: campaign.id,
+          denylistDomains: ctx.denylistDomains,
+          countryCode: area.countryCode,
+          maxRemaining: remainingRawBudget(),
+          onProgress: ctx.onProgress,
+          afterBatch: isFullPipeline ? runBatchQualification : undefined,
+        },
+        signal,
+      );
+      run = batchRes.run;
+      if (batchRes.stopRequested) return run;
+      anySourceSucceeded = true;
+      discoveryRepo.appendEvent(
+        campaign.id,
+        'info',
+        run.currentStage,
+        `No map/directory results for "${businessNameNeedle}"; ingested synthetic manual_search candidate for web-search qualification.`,
+      );
     }
 
     if (anySourceFailed && !anySourceSucceeded && run.counters.retrieved === 0) {

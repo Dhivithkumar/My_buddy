@@ -42,6 +42,7 @@ export function buildOvertureParquetSql(
     bbox?: BoundingBox;
     categoryCodes?: readonly string[];
     customCategoryTerms?: Record<string, readonly string[]>;
+    businessName?: string;
     limit?: number;
     offset?: number;
   } = {},
@@ -94,6 +95,12 @@ export function buildOvertureParquetSql(
         whereClauses.push(`(${termConditions.join(' OR ')})`);
       }
     }
+  }
+
+  const businessNameNeedle = options.businessName?.trim();
+  if (businessNameNeedle) {
+    const pName = params.push(`%${businessNameNeedle.toLowerCase()}%`);
+    whereClauses.push(`LOWER(COALESCE(names.primary, '')) LIKE $${pName}`);
   }
 
   const limit = Math.max(1, Math.min(2000, options.limit ?? 200));

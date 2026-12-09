@@ -1,9 +1,20 @@
 import type { Dispatcher } from 'undici';
+import type {
+  SnippetEmailExtractionInput,
+  WebsiteDisambiguationInput,
+} from '../../core/ai/prompts';
+import {
+  SnippetEmailExtractionSchema,
+  WebsiteDisambiguationResultSchema,
+  type SnippetEmailExtractionResult,
+  type WebsiteDisambiguationResult,
+} from '../../core/ai/schemas';
 import {
   extractContactsFromHtmlSignals,
   extractContactsFromRawBusiness,
   isOfficialWebsiteClass,
 } from '../../core/contacts/extract';
+import { normalizeEmailAddresses } from '../../core/contacts/normalize';
 import { nowIsoUtc } from '../../core/ids';
 import { buildCandidateDomainProbes } from '../../core/webintel/candidate-probe';
 import { collectWebsiteCandidates } from '../../core/webintel/candidates';
@@ -21,6 +32,7 @@ import {
   type WebsiteCandidate,
   type WebsiteClassification,
 } from '../../core/webintel/types';
+import { normalizeWebsiteUrl } from '../../core/webintel/url';
 import type { SqliteDatabase } from '../../db/client';
 import { BusinessRepository } from '../../db/repo/business-repo';
 import { ContactPointRepository } from '../../db/repo/contact-repo';
@@ -45,6 +57,12 @@ export interface ResearchPipelineOptions {
   enableCtLookup?: boolean;
   enableWebSearch?: boolean;
   webSearchFetchImpl?: typeof fetch;
+  aiDisambiguateWebsite?: (
+    input: WebsiteDisambiguationInput,
+  ) => Promise<WebsiteDisambiguationResult | null>;
+  aiExtractSnippetEmails?: (
+    input: SnippetEmailExtractionInput,
+  ) => Promise<SnippetEmailExtractionResult | null>;
   manualCandidateUrl?: string;
   nowIso?: string;
 }
@@ -211,7 +229,44 @@ export async function researchBusinessWebPresence(
       collectorVersion: COLLECTOR_VERSION,
     });
 
-    const newSnippetEmails = searchRes.emails.filter(
+    const mergedSnippetEmails = [...searchRes.emails];
+    if (options.aiExtractSnippetEmails && searchRes.results.length > 0) {
+      const snippets = searchRes.results
+        .filter((r) => r.snippet.trim().length > 0)
+        .map((r) => ({ url: r.url, text: r.snippet }));
+      if (snippets.length > 0) {
+        try {
+          const aiEmailRaw = await options.aiExtractSnippetEmails({
+            businessName: details.business.displayName,
+            snippets,
+          });
+          const aiEmailParsed = aiEmailRaw
+            ? SnippetEmailExtractionSchema.safeParse(aiEmailRaw)
+            : null;
+          if (aiEmailParsed?.success) {
+            const seenNorms = new Set(mergedSnippetEmails.map((e) => e.emailNorm));
+            for (const item of aiEmailParsed.data.emails) {
+              const normalizedList = normalizeEmailAddresses([item.email]);
+              for (const norm of normalizedList) {
+                if (!seenNorms.has(norm.normalized)) {
+                  seenNorms.add(norm.normalized);
+                  mergedSnippetEmails.push({
+                    email: item.email.trim(),
+                    emailNorm: norm.normalized,
+                    domain: norm.domain,
+                    sourceUrl: item.source_url ?? 'search_snippet',
+                  });
+                }
+              }
+            }
+          }
+        } catch {
+          // Non-fatal: continue with deterministic snippet emails
+        }
+      }
+    }
+
+    const newSnippetEmails = mergedSnippetEmails.filter(
       (e) => !contactRepo.getByUniqueKey(businessId, 'email', e.emailNorm),
     );
     if (newSnippetEmails.length > 0) {
@@ -235,10 +290,61 @@ export async function researchBusinessWebPresence(
       contactsPersisted += savedSnippetContacts.length;
     }
 
+    let aiPromotedUrl: { url: string; domain: string; isHighConfidence: boolean } | null = null;
+    if (options.aiDisambiguateWebsite && searchRes.results.length > 0) {
+      try {
+        const aiDisambigRaw = await options.aiDisambiguateWebsite({
+          businessName: details.business.displayName,
+          city: details.business.city,
+          countryCode: details.business.countryCode,
+          category: details.business.categoryCode,
+          results: searchRes.results.map((r) => ({
+            title: r.title,
+            url: r.url,
+            snippet: r.snippet,
+          })),
+        });
+        const aiDisambigParsed = aiDisambigRaw
+          ? WebsiteDisambiguationResultSchema.safeParse(aiDisambigRaw)
+          : null;
+        if (
+          aiDisambigParsed?.success &&
+          aiDisambigParsed.data.official_url &&
+          aiDisambigParsed.data.confidence !== 'low'
+        ) {
+          const normalizedUrl = normalizeWebsiteUrl(aiDisambigParsed.data.official_url);
+          if (normalizedUrl && !options.denylist.has(normalizedUrl.domain)) {
+            aiPromotedUrl = {
+              url: normalizedUrl.normalizedUrl,
+              domain: normalizedUrl.domain,
+              isHighConfidence: aiDisambigParsed.data.confidence === 'high',
+            };
+          }
+        }
+      } catch {
+        // Non-fatal: continue with deterministic search candidates
+      }
+    }
+
     const prioritizedCandidates = [
       ...searchRes.candidateUrls.filter((c) => c.isStrongCandidate),
       ...searchRes.candidateUrls.filter((c) => !c.isStrongCandidate),
     ].slice(0, 3);
+
+    if (aiPromotedUrl) {
+      if (aiPromotedUrl.isHighConfidence) {
+        strongCandidateDomains.add(aiPromotedUrl.domain);
+      }
+      if (!allCandidates.has(aiPromotedUrl.domain)) {
+        allCandidates.set(aiPromotedUrl.domain, {
+          url: aiPromotedUrl.url,
+          domain: aiPromotedUrl.domain,
+          sourceOrigin: 'web_search',
+          sourceDetail: 'Web search (ai_disambiguated)',
+          osmEmailDomains: candidateCollection.osmEmailDomains,
+        });
+      }
+    }
 
     for (const candidate of prioritizedCandidates) {
       if (candidate.isStrongCandidate) {
@@ -248,7 +354,7 @@ export async function researchBusinessWebPresence(
         allCandidates.set(candidate.domain, {
           url: candidate.url,
           domain: candidate.domain,
-          sourceOrigin: 'discovery_raw',
+          sourceOrigin: 'web_search',
           sourceDetail: `Web search (${candidate.strongMatchReasons.join(', ') || 'organic'})`,
           osmEmailDomains: candidateCollection.osmEmailDomains,
         });

@@ -16,7 +16,7 @@ import {
  */
 export function validateCampaignMvpBounds(
   campaignName: string,
-  config: Pick<CampaignConfig, 'locations' | 'categoryCodes' | 'targetCount'>,
+  config: Pick<CampaignConfig, 'locations' | 'categoryCodes' | 'targetCount' | 'businessName'>,
 ): string[] {
   const errors: string[] = [];
   if (config.locations.length !== MVP_MAX_CAMPAIGN_LOCATIONS) {
@@ -24,9 +24,14 @@ export function validateCampaignMvpBounds(
       `Campaign "${campaignName}" specifies ${config.locations.length} cities; MVP discovery supports ${MVP_MAX_CAMPAIGN_LOCATIONS} city per run.`,
     );
   }
-  if (config.categoryCodes.length < 1 || config.categoryCodes.length > MVP_MAX_CAMPAIGN_CATEGORIES) {
+  const hasBusinessName = Boolean(config.businessName?.trim());
+  const minCategories = hasBusinessName ? 0 : 1;
+  if (
+    config.categoryCodes.length < minCategories ||
+    config.categoryCodes.length > MVP_MAX_CAMPAIGN_CATEGORIES
+  ) {
     errors.push(
-      `Campaign "${campaignName}" selects ${config.categoryCodes.length} categories; MVP discovery supports 1–${MVP_MAX_CAMPAIGN_CATEGORIES} categories per run.`,
+      `Campaign "${campaignName}" selects ${config.categoryCodes.length} categories; MVP discovery supports ${minCategories}–${MVP_MAX_CAMPAIGN_CATEGORIES} categories per run.`,
     );
   }
   if (config.targetCount < 1 || config.targetCount > MVP_MAX_CAMPAIGN_TARGET_COUNT) {

@@ -13,6 +13,7 @@ export type WebsiteSourceOrigin =
   | 'social_link'
   | 'candidate_probe'
   | 'ct_log'
+  | 'web_search'
   | 'human_entered';
 
 export type EvidenceKind =
