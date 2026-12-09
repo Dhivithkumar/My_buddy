@@ -24,6 +24,7 @@ export function buildFoursquareParquetSql(
     countryCode?: string;
     categoryCodes?: readonly string[];
     customCategoryTerms?: Record<string, readonly string[]>;
+    businessName?: string;
     limit?: number;
     offset?: number;
   } = {},
@@ -66,6 +67,12 @@ export function buildFoursquareParquetSql(
       }
       whereClauses.push(`(${catConds.join(' OR ')})`);
     }
+  }
+
+  const businessNameNeedle = options.businessName?.trim();
+  if (businessNameNeedle) {
+    const pName = params.push(`%${businessNameNeedle.toLowerCase()}%`);
+    whereClauses.push(`LOWER(COALESCE(name, '')) LIKE $${pName}`);
   }
 
   const limit = Math.max(1, Math.min(2000, options.limit ?? 200));

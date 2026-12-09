@@ -194,4 +194,154 @@ describe('Phase 2 web search discovery helper', () => {
       db.close();
     }
   });
+
+  it('does not let unrelated non-strong web_search URLs (score < 25) block NO_WEBSITE_FOUND', async () => {
+    const db = openDatabase({ dbPath: ':memory:' });
+    runMigrations(db);
+
+    try {
+      const businessRepo = new BusinessRepository(db);
+      businessRepo.ingestCandidatesBatch(
+        [
+          {
+            sourceCode: 'manual',
+            sourceRef: 'manual_search:test-no-site',
+            recordLicence: null,
+            displayName: 'Kovai Handloom House',
+            categoryCode: 'business-name',
+            lat: null,
+            lon: null,
+            address: { locality: 'Tiruppur', countryCode: 'IN' },
+            city: 'Tiruppur',
+            state: 'Tamil Nadu',
+            countryCode: 'IN',
+            phoneRaw: null,
+            websiteRaw: null,
+            emailRaw: null,
+            notes: 'manual_search',
+            rawPayload: { sourceName: 'manual_search' },
+          },
+        ],
+        { campaignId: null, denylistDomains: DENYLIST },
+      );
+
+      const biz = businessRepo.listBusinesses({ limit: 1 })[0]!;
+      const mockAgent = new MockAgent();
+      mockAgent.disableNetConnect();
+      const pool = mockAgent.get('https://unrelated-blog.example.com');
+      pool
+        .intercept({ path: '/', method: 'GET' })
+        .reply(200, '<html><head><title>Random News</title></head><body>Hello world</body></html>', {
+          headers: { 'content-type': 'text/html' },
+        });
+      pool.intercept({ path: '/robots.txt', method: 'GET' }).reply(404, '');
+
+      const ddgHtml = `
+        <div class="results">
+          <div class="result">
+            <a class="result__a" href="https://unrelated-blog.example.com/">Random Textile News Article</a>
+            <div class="result__snippet">General industry news without business match.</div>
+          </div>
+        </div>
+      `;
+
+      const result = await researchBusinessWebPresence(db, biz.id, {
+        denylist: DENYLIST,
+        dnsTlsAdapter: makeStubDns(),
+        sharedDispatcher: mockAgent,
+        enableWebSearch: true,
+        webSearchFetchImpl: (async () =>
+          new Response(ddgHtml, { status: 200 })) as typeof fetch,
+        nowIso: '2026-11-26T10:00:00.000Z',
+      });
+
+      expect(result.websitesChecked).toBe(1);
+      expect(result.overallClassification).toBe('NO_WEBSITE_FOUND');
+
+      await mockAgent.close();
+    } finally {
+      db.close();
+    }
+  });
+
+  it('supports optional aiDisambiguateWebsite and aiExtractSnippetEmails hooks cleanly', async () => {
+    const db = openDatabase({ dbPath: ':memory:' });
+    runMigrations(db);
+
+    try {
+      const businessRepo = new BusinessRepository(db);
+      const contactRepo = new ContactPointRepository(db);
+      businessRepo.ingestCandidatesBatch(
+        [
+          {
+            sourceCode: 'manual',
+            sourceRef: 'manual_search:test-ai-hooks',
+            recordLicence: null,
+            displayName: 'Sri Murugan Exports',
+            categoryCode: 'textile-manufacturing',
+            lat: null,
+            lon: null,
+            address: { locality: 'Tiruppur', countryCode: 'IN' },
+            city: 'Tiruppur',
+            state: 'Tamil Nadu',
+            countryCode: 'IN',
+            phoneRaw: null,
+            websiteRaw: null,
+            emailRaw: null,
+            notes: 'manual_search',
+            rawPayload: { sourceName: 'manual_search' },
+          },
+        ],
+        { campaignId: null, denylistDomains: DENYLIST },
+      );
+
+      const biz = businessRepo.listBusinesses({ limit: 1 })[0]!;
+      const mockAgent = new MockAgent();
+      mockAgent.disableNetConnect();
+      const pool = mockAgent.get('https://parentbrand.co.in');
+      pool.intercept({ path: '/', method: 'GET' }).reply(403, 'WAF Forbidden');
+
+      const ddgHtml = `
+        <div class="results">
+          <div class="result">
+            <a class="result__a" href="https://parentbrand.co.in/">Parent Brand Group</a>
+            <div class="result__snippet">Export division for Sri Murugan in Tiruppur. Reach trade@parentbrand.co.in</div>
+          </div>
+        </div>
+      `;
+
+      const result = await researchBusinessWebPresence(db, biz.id, {
+        denylist: DENYLIST,
+        dnsTlsAdapter: makeStubDns(),
+        sharedDispatcher: mockAgent,
+        enableWebSearch: true,
+        webSearchFetchImpl: (async () =>
+          new Response(ddgHtml, { status: 200 })) as typeof fetch,
+        aiDisambiguateWebsite: async () => ({
+          official_url: 'https://parentbrand.co.in/',
+          confidence: 'high',
+          reason: 'Parent brand operates Sri Murugan Exports',
+          matched_brand_alias: 'Parent Brand Group',
+        }),
+        aiExtractSnippetEmails: async () => ({
+          emails: [
+            {
+              email: 'ai-found@parentbrand.co.in',
+              source_url: 'https://parentbrand.co.in/',
+              role_hint: 'sales',
+            },
+          ],
+        }),
+        nowIso: '2026-11-26T10:00:00.000Z',
+      });
+
+      expect(result.overallClassification).toBe('INSUFFICIENT_EVIDENCE');
+      const contacts = contactRepo.listByBusiness(biz.id);
+      expect(contacts.some((c) => c.valueNorm === 'ai-found@parentbrand.co.in')).toBe(true);
+
+      await mockAgent.close();
+    } finally {
+      db.close();
+    }
+  });
 });

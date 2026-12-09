@@ -156,6 +156,18 @@ export function LeadsPage({
       }),
     onSuccess: (stats) => {
       setManualOpen(false);
+      setManualForm({
+        displayName: '',
+        categoryCode: 'restaurant',
+        city: '',
+        state: '',
+        country: '',
+        address: '',
+        phone: '',
+        email: '',
+        website: '',
+        notes: '',
+      });
       setBanner({
         kind: 'success',
         text:

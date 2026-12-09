@@ -127,9 +127,10 @@ export function FindClientsPage({
       return { parsed, resolvedCat };
     },
     onSuccess: ({ parsed, resolvedCat }) => {
-      if (parsed.city) setCity(parsed.city);
-      setStateRegion(parsed.state);
-      if (parsed.country) setCountry(parsed.country);
+      setBusinessName(parsed.businessName ?? '');
+      setCity(parsed.city ?? '');
+      setStateRegion(parsed.state ?? '');
+      setCountry(parsed.country ?? '');
       setTargetCount(parsed.targetCount);
       setWebsiteFilter(parsed.websiteFilter);
       setContactReq(parsed.contactRequirement);

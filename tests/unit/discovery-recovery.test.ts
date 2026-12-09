@@ -3,10 +3,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  buildFoursquareParquetSql,
+  buildOvertureParquetSql,
+  loadAllPlaybooks,
   parseAndValidateCategories,
   parseDenylistDomains,
-  loadAllPlaybooks,
 } from '../../src/core';
+import { validateCampaignMvpBounds } from '../../src/core/campaigns/campaign-rules';
 import { openDatabase } from '../../src/db/client';
 import { JobRepository } from '../../src/db/job-repo';
 import { runMigrations } from '../../src/db/migrate';
@@ -408,6 +411,145 @@ describe('Discovery crash recovery, pause/resume, and idempotency', () => {
       expect(summary.qualifiedMatchedCount).toBe(35);
       expect(summary.sourceCoverage.osm_overpass?.retrieved).toBe(35);
       expect(summary.sourceCoverage.osm_overpass?.qualified).toBe(35);
+    } finally {
+      db.close();
+    }
+  });
+
+  it('allows businessName-only bounds, filters Overture/FSQ SQL by businessName, and falls back to a synthetic manual_search candidate when sources return 0', async () => {
+    expect(
+      validateCampaignMvpBounds('Name-only Search', {
+        locations: [{ country: 'India', state: 'Tamil Nadu', city: 'Tiruppur' }],
+        categoryCodes: [],
+        targetCount: 10,
+        businessName: 'Sri Lakshmi Textiles',
+      }),
+    ).toEqual([]);
+
+    expect(
+      validateCampaignMvpBounds('Empty Name & Categories', {
+        locations: [{ country: 'India', state: 'Tamil Nadu', city: 'Tiruppur' }],
+        categoryCodes: [],
+        targetCount: 10,
+        businessName: '   ',
+      }),
+    ).toHaveLength(1);
+
+    const ovtQuery = buildOvertureParquetSql(
+      'overture.parquet',
+      {
+        hasTaxonomy: true,
+        hasBasicCategory: true,
+        hasLegacyCategories: false,
+        hasEmails: true,
+        hasSocials: true,
+        hasOperatingStatus: true,
+        hasSources: true,
+        hasBbox: true,
+      },
+      { businessName: 'Sri Lakshmi' },
+    );
+    expect(ovtQuery.sql).toContain("LOWER(COALESCE(names.primary, '')) LIKE $2");
+    expect(ovtQuery.params).toContain('%sri lakshmi%');
+
+    const fsqQuery = buildFoursquareParquetSql('fsq.parquet', {
+      businessName: 'Sri Lakshmi',
+    });
+    expect(fsqQuery.sql).toContain("LOWER(COALESCE(name, '')) LIKE $2");
+    expect(fsqQuery.params).toContain('%sri lakshmi%');
+
+    const dbPath = createTempDbPath();
+    const nominatimFixtures = JSON.parse(
+      fs.readFileSync(path.join(FIXTURES_DIR, 'nominatim-tiruppur.json'), 'utf8'),
+    ) as { single: unknown };
+
+    const db = openDatabase({ dbPath });
+    try {
+      runMigrations(db);
+      const serviceRepo = new ServiceRepository(db);
+      const playbookRepo = new PlaybookRepository(db);
+      const campaignRepo = new CampaignRepository(db);
+      const discoveryRepo = new DiscoveryRepository(db);
+      const jobRepo = new JobRepository(db);
+      const quotaRepo = new QuotaRepository(db);
+      const businessRepo = new BusinessRepository(db);
+
+      quotaRepo.updateGovernorSettings({ nominatimContactEmail: 'ops@example.com' });
+
+      const svc = serviceRepo.create({
+        code: 'web_setup',
+        name: 'Website Setup',
+        description: 'Business website setup.',
+        portfolioUrls: [],
+        active: true,
+      });
+
+      const categories = parseAndValidateCategories(CATEGORIES_JSON).categories;
+      const bundle = loadAllPlaybooks(readWorkspacePlaybooks(), CATEGORIES_JSON, [svc]);
+      playbookRepo.seedDefaultsIfMissing(bundle.playbooks.map((p) => p.rules));
+      const playbooks = playbookRepo.list(categories, [svc]);
+
+      const campaign = campaignRepo.create(
+        {
+          name: 'Name Only Fallback Test',
+          config: {
+            locations: [{ country: 'India', state: 'Tamil Nadu', city: 'Tiruppur' }],
+            categoryCodes: [],
+            businessName: 'Unlisted Boutique Mill',
+            serviceCodes: ['web_setup'],
+            targetCount: 10,
+            websiteFilter: 'all',
+            minScore: 0,
+            contactRequirement: 'any',
+          },
+        },
+        categories,
+        playbooks,
+        [svc],
+      );
+
+      const run = discoveryRepo.createRun(campaign.id, null);
+      const job = jobRepo.enqueueJob('campaign_discovery', { campaignId: campaign.id, runId: run.id });
+      discoveryRepo.updateRun(run.id, { jobId: job.id });
+
+      const fetchEmptySources = vi.fn(async (input: string | URL | Request) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+        if (url.includes('nominatim')) {
+          return new Response(JSON.stringify(nominatimFixtures.single), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          });
+        }
+        if (url.includes('overpass')) {
+          return new Response(JSON.stringify({ elements: [] }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          });
+        }
+        return new Response(JSON.stringify({ results: { bindings: [] } }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      });
+
+      const governor = new GlobalRateGovernor({
+        quotaRepo,
+        fetchImpl: fetchEmptySources as unknown as typeof fetch,
+        sleepMs: async () => undefined,
+      });
+
+      const completed = await executeDiscoveryJob(
+        { db, governor, categories, denylistDomains: DENYLIST },
+        { campaignId: campaign.id, runId: run.id },
+        new AbortController().signal,
+      );
+
+      expect(completed.state).toBe('completed');
+      expect(completed.counters.created).toBe(1);
+      const businesses = businessRepo.listBusinesses({ campaignId: campaign.id, limit: 10 });
+      expect(businesses).toHaveLength(1);
+      expect(businesses[0]?.displayName).toBe('Unlisted Boutique Mill');
+      expect(businesses[0]?.notes).toBe('manual_search');
     } finally {
       db.close();
     }
