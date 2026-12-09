@@ -1,6 +1,10 @@
 import os from 'node:os';
 import { utilityProcess, type UtilityProcess } from 'electron';
 import type { Logger } from 'pino';
+import { z } from 'zod';
+import { openDatabase, type SqliteDatabase } from '../db/client';
+import { QuotaRepository } from '../db/repo/quota-repo';
+import { SecretRepository } from '../db/repo/secret-repo';
 import {
   WorkerToMainMessageSchema,
   type MainToWorkerMessage,
@@ -11,6 +15,50 @@ import type {
   ResearchProgressEvent,
   ScoringProgressEvent,
 } from '../shared/types';
+import { GlobalRateGovernor } from '../worker/governor';
+import { MainQualificationAiHelper } from './ai/qualification-helper';
+import { MainSecretVault } from './gmail/token-store';
+
+const WorkerAiDisambiguateRequestSchema = z
+  .object({
+    type: z.literal('ai_disambiguate_website'),
+    requestId: z.string().min(1),
+    payload: z.object({
+      businessName: z.string(),
+      city: z.string().nullable().optional(),
+      countryCode: z.string().nullable().optional(),
+      category: z.string().nullable().optional(),
+      results: z.array(
+        z.object({
+          title: z.string(),
+          url: z.string(),
+          snippet: z.string().nullable().optional(),
+        }),
+      ),
+    }),
+  })
+  .strict();
+
+const WorkerAiExtractEmailsRequestSchema = z
+  .object({
+    type: z.literal('ai_extract_snippet_emails'),
+    requestId: z.string().min(1),
+    payload: z.object({
+      businessName: z.string(),
+      snippets: z.array(
+        z.object({
+          url: z.string().nullable().optional(),
+          text: z.string(),
+        }),
+      ),
+    }),
+  })
+  .strict();
+
+const WorkerAiRequestSchema = z.discriminatedUnion('type', [
+  WorkerAiDisambiguateRequestSchema,
+  WorkerAiExtractEmailsRequestSchema,
+]);
 
 export interface WorkerTelemetry {
   workerState: WorkerState;
@@ -29,6 +77,8 @@ export class WorkerHost {
   private stopping = false;
   private restartAttempts = 0;
   private restartTimer: NodeJS.Timeout | null = null;
+  private aiDb: SqliteDatabase | null = null;
+  private aiHelper: MainQualificationAiHelper | null = null;
   private telemetry: WorkerTelemetry = {
     workerState: 'stopped',
     workerPid: null,
@@ -82,6 +132,12 @@ export class WorkerHost {
     });
 
     child.on('message', (rawMessage) => {
+      const aiReq = WorkerAiRequestSchema.safeParse(rawMessage);
+      if (aiReq.success) {
+        void this.handleAiRequest(aiReq.data);
+        return;
+      }
+
       const parsed = WorkerToMainMessageSchema.safeParse(rawMessage);
       if (!parsed.success) {
         this.logger.warn({ error: parsed.error.message }, 'Ignored invalid message from worker');
@@ -239,6 +295,73 @@ export class WorkerHost {
     this.child = null;
     this.telemetry.workerPid = null;
     this.telemetry.workerState = 'stopped';
+    if (this.aiDb) {
+      try {
+        this.aiDb.close();
+      } catch {
+        // Ignore close errors during shutdown
+      }
+      this.aiDb = null;
+      this.aiHelper = null;
+    }
+  }
+
+  private getOrCreateAiHelper(): MainQualificationAiHelper | null {
+    if (this.aiHelper) {
+      return this.aiHelper;
+    }
+    try {
+      const db = openDatabase({ dbPath: this.dbPath });
+      const secretVault = new MainSecretVault(new SecretRepository(db));
+      const governor = new GlobalRateGovernor({
+        quotaRepo: new QuotaRepository(db),
+        logger: this.logger,
+      });
+      this.aiDb = db;
+      this.aiHelper = new MainQualificationAiHelper({
+        db,
+        secretVault,
+        governor,
+        logger: this.logger,
+      });
+      return this.aiHelper;
+    } catch (err) {
+      this.logger.warn(
+        { error: err instanceof Error ? err.message : String(err) },
+        'Failed to initialize main AI qualification helper',
+      );
+      return null;
+    }
+  }
+
+  private async handleAiRequest(req: z.infer<typeof WorkerAiRequestSchema>): Promise<void> {
+    const child = this.child;
+    if (!child) {
+      return;
+    }
+    try {
+      const helper = this.getOrCreateAiHelper();
+      if (!helper) {
+        child.postMessage({ type: 'ai_response', requestId: req.requestId, result: null });
+        return;
+      }
+      const result =
+        req.type === 'ai_disambiguate_website'
+          ? await helper.disambiguateWebsiteWithAi(req.payload)
+          : await helper.extractSnippetEmailsWithAi(req.payload);
+      this.child?.postMessage({
+        type: 'ai_response',
+        requestId: req.requestId,
+        result,
+      });
+    } catch (err) {
+      this.child?.postMessage({
+        type: 'ai_response',
+        requestId: req.requestId,
+        result: null,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
   }
 
   private send(message: MainToWorkerMessage): void {

@@ -1,4 +1,12 @@
 import type { Dispatcher } from 'undici';
+import type {
+  SnippetEmailExtractionInput,
+  WebsiteDisambiguationInput,
+} from '../../core/ai/prompts';
+import type {
+  SnippetEmailExtractionResult,
+  WebsiteDisambiguationResult,
+} from '../../core/ai/schemas';
 import type { SqliteDatabase } from '../../db/client';
 import { ContactPointRepository } from '../../db/repo/contact-repo';
 import { FactRepository } from '../../db/repo/fact-repo';
@@ -21,6 +29,21 @@ export interface CampaignQualificationSummary {
 }
 
 const SAFE_MAX_QUALIFY_LIMIT = 1500;
+
+export interface QualificationAiHandlers {
+  aiDisambiguateWebsite?: (
+    input: WebsiteDisambiguationInput,
+  ) => Promise<WebsiteDisambiguationResult | null>;
+  aiExtractSnippetEmails?: (
+    input: SnippetEmailExtractionInput,
+  ) => Promise<SnippetEmailExtractionResult | null>;
+}
+
+let workerQualificationAiHandlers: QualificationAiHandlers = {};
+
+export function setWorkerQualificationAiHandlers(handlers: QualificationAiHandlers): void {
+  workerQualificationAiHandlers = { ...handlers };
+}
 
 function matchesWebsiteFilter(
   businessId: string,
@@ -276,6 +299,8 @@ export async function qualifyPendingCampaignBusinesses(
     memoryGuard?: MemoryGuard;
     dnsTlsAdapter?: DnsAndTlsAdapter;
     sharedDispatcher?: Dispatcher;
+    aiDisambiguateWebsite?: QualificationAiHandlers['aiDisambiguateWebsite'];
+    aiExtractSnippetEmails?: QualificationAiHandlers['aiExtractSnippetEmails'];
   },
   options: {
     qualifiedGoal: number;
@@ -345,6 +370,12 @@ export async function qualifyPendingCampaignBusinesses(
 
     bundleRepo.updateCampaignBusinessStage(deps.campaign.id, row.business_id, 'researching');
     const isVitest = process.env.VITEST === 'true';
+    const aiDisambiguateWebsite =
+      deps.aiDisambiguateWebsite ??
+      (!isVitest ? workerQualificationAiHandlers.aiDisambiguateWebsite : undefined);
+    const aiExtractSnippetEmails =
+      deps.aiExtractSnippetEmails ??
+      (!isVitest ? workerQualificationAiHandlers.aiExtractSnippetEmails : undefined);
     await researchBusinessWebPresence(db, row.business_id, {
       denylist: deps.denylistDomains,
       governor: deps.governor,
@@ -354,6 +385,8 @@ export async function qualifyPendingCampaignBusinesses(
       enableCandidateProbe: options.enableCandidateProbe ?? !isVitest,
       enableCtLookup: options.enableCtLookup ?? !isVitest,
       enableWebSearch: options.enableWebSearch ?? !isVitest,
+      aiDisambiguateWebsite,
+      aiExtractSnippetEmails,
     });
     bundleRepo.updateCampaignBusinessStage(deps.campaign.id, row.business_id, 'researched');
 

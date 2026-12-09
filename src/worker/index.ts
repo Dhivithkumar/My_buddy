@@ -1,9 +1,18 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { z } from 'zod';
 import {
   parseAndValidateCategories,
   parseDenylistDomains,
 } from '../core';
+import {
+  SnippetEmailExtractionSchema,
+  WebsiteDisambiguationResultSchema,
+  type SnippetEmailExtractionInput,
+  type SnippetEmailExtractionResult,
+  type WebsiteDisambiguationInput,
+  type WebsiteDisambiguationResult,
+} from '../core/ai';
 import type { SqliteDatabase } from '../db/client';
 import { openDatabase } from '../db/client';
 import { JobRepository } from '../db/job-repo';
@@ -22,6 +31,7 @@ import {
   executeDiscoveryJob,
   type DiscoveryJobPayload,
 } from './jobs/discovery-job';
+import { setWorkerQualificationAiHandlers } from './jobs/discovery-qualifier';
 import { executeDummyJob } from './jobs/dummy-job';
 import {
   executeExtractRefreshJob,
@@ -62,6 +72,90 @@ let shuttingDown = false;
 let processing = false;
 const memoryGuard = new MemoryGuard();
 const shutdownAbortController = new AbortController();
+const AI_BRIDGE_TIMEOUT_MS = 12_000;
+
+const MainAiResponseSchema = z
+  .object({
+    type: z.literal('ai_response'),
+    requestId: z.string().min(1),
+    result: z.unknown().nullable(),
+    error: z.string().optional(),
+  })
+  .strict();
+
+interface PendingAiRequest {
+  resolve: (value: unknown) => void;
+  timer: NodeJS.Timeout;
+}
+
+const pendingAiRequests = new Map<string, PendingAiRequest>();
+let aiRequestSeq = 0;
+
+function requestAiFromMain<T>(
+  type: 'ai_disambiguate_website' | 'ai_extract_snippet_emails',
+  payload: WebsiteDisambiguationInput | SnippetEmailExtractionInput,
+  schema: z.ZodType<T>,
+  timeoutMs = AI_BRIDGE_TIMEOUT_MS,
+): Promise<T | null> {
+  if (!process.parentPort || shuttingDown) {
+    return Promise.resolve(null);
+  }
+
+  const requestId = `ai_${process.pid}_${++aiRequestSeq}`;
+  return new Promise<T | null>((resolve) => {
+    const timer = setTimeout(() => {
+      pendingAiRequests.delete(requestId);
+      resolve(null);
+    }, timeoutMs);
+
+    pendingAiRequests.set(requestId, {
+      timer,
+      resolve: (rawResult) => {
+        if (rawResult === null || rawResult === undefined) {
+          resolve(null);
+          return;
+        }
+        const parsed = schema.safeParse(rawResult);
+        resolve(parsed.success ? parsed.data : null);
+      },
+    });
+
+    try {
+      process.parentPort?.postMessage({
+        type,
+        requestId,
+        payload,
+      });
+    } catch {
+      clearTimeout(timer);
+      pendingAiRequests.delete(requestId);
+      resolve(null);
+    }
+  });
+}
+
+function resolvePendingAiResponse(raw: unknown): boolean {
+  const parsed = MainAiResponseSchema.safeParse(raw);
+  if (!parsed.success) {
+    return false;
+  }
+  const pending = pendingAiRequests.get(parsed.data.requestId);
+  if (!pending) {
+    return true;
+  }
+  pendingAiRequests.delete(parsed.data.requestId);
+  clearTimeout(pending.timer);
+  pending.resolve(parsed.data.result);
+  return true;
+}
+
+function clearPendingAiRequests(): void {
+  for (const [id, pending] of pendingAiRequests.entries()) {
+    clearTimeout(pending.timer);
+    pending.resolve(null);
+    pendingAiRequests.delete(id);
+  }
+}
 
 function sendToMain(message: WorkerToMainMessage): void {
   if (process.parentPort) {
@@ -423,6 +517,15 @@ function handleInit(
   });
   jobRepo.reclaimExpiredLeases();
 
+  if (process.env.VITEST !== 'true') {
+    setWorkerQualificationAiHandlers({
+      aiDisambiguateWebsite: (input): Promise<WebsiteDisambiguationResult | null> =>
+        requestAiFromMain('ai_disambiguate_website', input, WebsiteDisambiguationResultSchema),
+      aiExtractSnippetEmails: (input): Promise<SnippetEmailExtractionResult | null> =>
+        requestAiFromMain('ai_extract_snippet_emails', input, SnippetEmailExtractionSchema),
+    });
+  }
+
   sendToMain({ type: 'ready', pid: process.pid });
   emitTelemetry('running');
 
@@ -444,6 +547,7 @@ async function handleShutdown(): Promise<void> {
   shuttingDown = true;
   emitTelemetry('stopping');
   shutdownAbortController.abort();
+  clearPendingAiRequests();
 
   if (pollTimer) {
     clearInterval(pollTimer);
@@ -472,6 +576,10 @@ async function handleShutdown(): Promise<void> {
 
 if (process.parentPort) {
   process.parentPort.on('message', (event) => {
+    if (resolvePendingAiResponse(event.data)) {
+      return;
+    }
+
     const parsed = MainToWorkerMessageSchema.safeParse(event.data);
     if (!parsed.success) {
       sendToMain({
