@@ -4,11 +4,18 @@ import {
   DEFAULT_GROQ_MODEL,
   parseGroqChatCompletionResponse,
   redactAiSecrets,
+  SUPPORTED_GROQ_MODELS,
   type AiBatchRequest,
   type AiProviderAdapter,
   type AiProviderResult,
 } from '../../core/ai';
 import type { GlobalRateGovernor } from '../../worker/governor';
+
+export const GROQ_FAST_MODEL = 'llama-3.1-8b-instant' as const;
+
+export function isSupportedGroqModel(model: string): boolean {
+  return (SUPPORTED_GROQ_MODELS as readonly string[]).includes(model.trim());
+}
 
 export interface GroqClientOptions {
   apiKey: string;
@@ -101,7 +108,7 @@ export class GroqApiClient implements AiProviderAdapter {
     this.connectTimeoutMs = Math.max(100, options.connectTimeoutMs ?? 10_000);
     this.requestTimeoutMs = Math.max(200, options.requestTimeoutMs ?? 20_000);
     this.maxRetries = Math.max(0, Math.min(3, options.maxRetries ?? 2));
-    this.maxRetryAfterWaitMs = Math.max(0, options.maxRetryAfterWaitMs ?? 5_000);
+    this.maxRetryAfterWaitMs = Math.max(0, options.maxRetryAfterWaitMs ?? 3_000);
     this.backoffBaseMs = Math.max(0, options.backoffBaseMs ?? 300);
     this.sleepMs = options.sleepMs ?? defaultSleep;
   }
@@ -155,6 +162,24 @@ export class GroqApiClient implements AiProviderAdapter {
       }
 
       if (this.options.governor) {
+        if (typeof this.options.governor.canConsumeAiBudget === 'function') {
+          const estimatedInputTokens = Math.ceil(bodyJson.length / 4);
+          const budget = this.options.governor.canConsumeAiBudget(
+            'groq',
+            estimatedInputTokens,
+            this.model,
+          );
+          if (!budget.allowed) {
+            throw new AiProviderError({
+              code: 'rate_limit',
+              providerId: 'groq',
+              status: 429,
+              retryAfterMs: budget.retryAfterMs,
+              message: `Groq free-tier budget reached (${budget.reason ?? 'rate_limit'}).`,
+              retryable: true,
+            });
+          }
+        }
         await this.options.governor.prepareServiceCall('groq_api', callerSignal);
       }
 
@@ -340,7 +365,15 @@ export class GroqApiClient implements AiProviderAdapter {
     const startedAt = Date.now();
     const rawPayload = await this.executeJsonRequest(endpoint, body, request.signal);
     const latencyMs = Math.max(0, Date.now() - startedAt);
-    return parseGroqChatCompletionResponse(rawPayload, model, latencyMs);
+    const result = parseGroqChatCompletionResponse(rawPayload, model, latencyMs);
+    if (typeof this.options.governor?.recordAiUsage === 'function') {
+      this.options.governor.recordAiUsage('groq', {
+        inputTokens: result.usage.inputTokens,
+        outputTokens: result.usage.outputTokens,
+        model,
+      });
+    }
+    return result;
   }
 
   async testConnection(): Promise<{ ok: boolean; code?: string; message: string }> {

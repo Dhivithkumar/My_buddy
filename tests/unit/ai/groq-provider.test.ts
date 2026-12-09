@@ -19,10 +19,16 @@ import { SecretRepository } from '../../../src/db/repo/secret-repo';
 import { ServiceRepository } from '../../../src/db/repo/service-repo';
 import { SettingRepository } from '../../../src/db/repo/setting-repo';
 import { GeminiApiClient } from '../../../src/main/ai/gemini-client';
-import { GroqApiClient } from '../../../src/main/ai/groq-client';
+import {
+  GROQ_FAST_MODEL,
+  GroqApiClient,
+  isSupportedGroqModel,
+} from '../../../src/main/ai/groq-client';
 import { MainDraftRunner } from '../../../src/main/ai/draft-runner';
 import { MainSecretVault } from '../../../src/main/gmail/token-store';
 import { createLogger } from '../../../src/main/logger';
+import { QuotaRepository } from '../../../src/db/repo/quota-repo';
+import { GlobalRateGovernor } from '../../../src/worker/governor';
 
 vi.mock('../../../src/main/secrets', () => ({
   isSecretStorageAvailable: () => true,
@@ -576,5 +582,116 @@ describe('Groq OpenAI-compatible AI Provider, Fallback Router & Security Guards'
     vault.clearGroqApiKey();
     expect(vault.hasGroqApiKey()).toBe(false);
     expect(vault.getGroqApiKey()).toBeNull();
+  });
+
+  it('classifies Gemini 400/404 via governor as non-retryable invalid_model, fast-fails 429 to Groq, and supports llama-3.1-8b-instant + 3s Retry-After cap', async () => {
+    const db = openDatabase({ dbPath: ':memory:' });
+    openDbs.push(db);
+    runMigrations(db);
+
+    const quotaRepo = new QuotaRepository(db);
+    const sleeps: number[] = [];
+    const governor404 = new GlobalRateGovernor({
+      quotaRepo,
+      fetchImpl: (async () => new Response('not found', { status: 404 })) as unknown as typeof fetch,
+      sleepMs: async (ms) => {
+        sleeps.push(ms);
+      },
+    });
+    const gemini404 = new GeminiApiClient({
+      apiKey: 'AIzaMockKey123456',
+      model: 'gemini-nonexistent',
+      governor: governor404,
+    });
+    await expect(
+      gemini404.generateBatchDrafts({ cards: [buildCard()], styleSamples: [] }),
+    ).rejects.toMatchObject({
+      code: 'invalid_model',
+      status: 404,
+      retryable: false,
+    });
+
+    const governor400 = new GlobalRateGovernor({
+      quotaRepo,
+      fetchImpl: (async () => new Response('bad request', { status: 400 })) as unknown as typeof fetch,
+      sleepMs: async (ms) => {
+        sleeps.push(ms);
+      },
+    });
+    const gemini400 = new GeminiApiClient({
+      apiKey: 'AIzaMockKey123456',
+      governor: governor400,
+    });
+    await expect(
+      gemini400.generateBatchDrafts({ cards: [buildCard()], styleSamples: [] }),
+    ).rejects.toMatchObject({
+      code: 'invalid_model',
+      status: 400,
+      retryable: false,
+    });
+
+    // Gemini 429 via governor fails fast (no 60s sleep) and fails over to Groq llama-3.1-8b-instant
+    const governor429 = new GlobalRateGovernor({
+      quotaRepo,
+      fetchImpl: (async () =>
+        new Response('rate limited', {
+          status: 429,
+          headers: { 'Retry-After': '60' },
+        })) as unknown as typeof fetch,
+      sleepMs: async (ms) => {
+        sleeps.push(ms);
+      },
+    });
+    const gemini429 = new GeminiApiClient({
+      apiKey: 'AIzaMockKey123456',
+      governor: governor429,
+    });
+    expect(isSupportedGroqModel(GROQ_FAST_MODEL)).toBe(true);
+    expect(SUPPORTED_GROQ_MODELS).toContain('llama-3.1-8b-instant');
+
+    const groqFast = new GroqApiClient({
+      apiKey: 'gsk_mock_fast_model_key',
+      model: GROQ_FAST_MODEL,
+      fetchImpl: (async (_url: string | URL | Request, init?: RequestInit) => {
+        const parsed = JSON.parse(String(init?.body)) as { model: string };
+        expect(parsed.model).toBe('llama-3.1-8b-instant');
+        return new Response(JSON.stringify(makeGroqSuccessPayload()), { status: 200 });
+      }) as unknown as typeof fetch,
+      sleepMs: async () => undefined,
+    });
+
+    const failover = await routeProspectDrafts({
+      cards: [buildCard()],
+      styleSamples: [],
+      provider: gemini429,
+      providers: [gemini429, groqFast],
+      aiEnabled: true,
+    });
+    expect(failover.outcomes[0]!.source).toBe('cloud_groq');
+    expect(failover.outcomes[0]!.modelUsed).toBe('llama-3.1-8b-instant');
+    expect(sleeps.some((ms) => ms >= 60_000)).toBe(false);
+
+    // Groq Retry-After > 3000ms fails fast with rate_limit instead of sleeping
+    const groqLongSleeps: number[] = [];
+    const groqLongRetryAfter = new GroqApiClient({
+      apiKey: 'gsk_mock_long_retry_key',
+      maxRetries: 2,
+      sleepMs: async (ms) => {
+        groqLongSleeps.push(ms);
+      },
+      fetchImpl: (async () =>
+        new Response(JSON.stringify({ error: { message: 'Too many requests' } }), {
+          status: 429,
+          headers: { 'Retry-After': '5' },
+        })) as unknown as typeof fetch,
+    });
+    await expect(
+      groqLongRetryAfter.generateBatchDrafts({ cards: [buildCard()], styleSamples: [] }),
+    ).rejects.toMatchObject({
+      code: 'rate_limit',
+      status: 429,
+      retryAfterMs: 5000,
+    });
+    expect(groqLongSleeps).toEqual([]);
   });
 });

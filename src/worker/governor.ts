@@ -13,6 +13,40 @@ export type GovernedService =
   | 'groq_api'
   | 'gmail_send';
 
+export type AiBudgetProvider = 'gemini' | 'groq';
+
+export interface AiProviderBudgetLimits {
+  rpm: number;
+  tpm: number;
+  rpd: number;
+}
+
+export interface AiBudgetCheckResult {
+  allowed: boolean;
+  reason?: 'rpm_exceeded' | 'tpm_exceeded' | 'rpd_exceeded' | 'cooldown_active';
+  retryAfterMs: number;
+  remainingRpm: number;
+  remainingTpm: number;
+  remainingRpd: number;
+}
+
+export interface AiUsageRecordInput {
+  inputTokens?: number;
+  outputTokens?: number;
+  totalTokens?: number;
+  requests?: number;
+  model?: string;
+}
+
+export const DEFAULT_AI_PROVIDER_LIMITS: Record<AiBudgetProvider, AiProviderBudgetLimits> = {
+  gemini: { rpm: 15, tpm: 250_000, rpd: 1_000 },
+  groq: { rpm: 30, tpm: 12_000, rpd: 1_000 },
+};
+
+const GROQ_MODEL_LIMIT_OVERRIDES: Record<string, AiProviderBudgetLimits> = {
+  'llama-3.1-8b-instant': { rpm: 30, tpm: 20_000, rpd: 14_400 },
+};
+
 export interface GovernorRequestOptions {
   service: GovernedService;
   url: string;
@@ -22,6 +56,8 @@ export interface GovernorRequestOptions {
   signal?: AbortSignal;
   maxRetries?: number;
   requireContactEmail?: boolean;
+  failFastOn429?: boolean;
+  max429WaitMs?: number;
 }
 
 export interface GovernorDependencies {
@@ -75,6 +111,8 @@ export class GlobalRateGovernor {
   private readonly serviceQueues = new Map<GovernedService, Promise<unknown>>();
   private readonly hostLastCallAtMs = new Map<string, number>();
   private readonly hostQueues = new Map<string, Promise<unknown>>();
+  private readonly aiMinuteUsage = new Map<AiBudgetProvider, Array<{ timestampMs: number; tokens: number }>>();
+  private readonly aiDailyUsage = new Map<string, number>();
   private activeWebsiteFetches = 0;
   private readonly maxWebsiteConcurrency = 4;
 
@@ -192,13 +230,151 @@ export class GlobalRateGovernor {
     this.deps.quotaRepo.incrementQuota(service, dayKey, 1);
   }
 
+  private getAiServiceName(provider: AiBudgetProvider): GovernedService {
+    return provider === 'gemini' ? 'gemini_api' : 'groq_api';
+  }
+
+  private getAiLimits(provider: AiBudgetProvider, model?: string): AiProviderBudgetLimits {
+    if (provider === 'groq' && model && GROQ_MODEL_LIMIT_OVERRIDES[model]) {
+      return GROQ_MODEL_LIMIT_OVERRIDES[model]!;
+    }
+    return DEFAULT_AI_PROVIDER_LIMITS[provider];
+  }
+
+  private pruneAiMinuteWindow(provider: AiBudgetProvider, now: number): Array<{ timestampMs: number; tokens: number }> {
+    const cutoff = now - 60_000;
+    const existing = this.aiMinuteUsage.get(provider) ?? [];
+    const active = existing.filter((entry) => entry.timestampMs > cutoff);
+    this.aiMinuteUsage.set(provider, active);
+    return active;
+  }
+
+  private getDayKey(now: number): string {
+    return new Date(now).toISOString().slice(0, 10);
+  }
+
+  /**
+   * Checks whether an AI provider request fits within free-tier RPM, TPM, and RPD budgets
+   * and is not currently in a 429 cooldown window.
+   */
+  canConsumeAiBudget(
+    provider: AiBudgetProvider,
+    estimatedTokens = 0,
+    model?: string,
+  ): AiBudgetCheckResult {
+    const now = this.nowMs();
+    const limits = this.getAiLimits(provider, model);
+    const service = this.getAiServiceName(provider);
+    const activeWindow = this.pruneAiMinuteWindow(provider, now);
+
+    const usedRpm = activeWindow.length;
+    const usedTpm = activeWindow.reduce((sum, entry) => sum + entry.tokens, 0);
+    const dayKey = this.getDayKey(now);
+    const memoryDayCount = this.aiDailyUsage.get(`${provider}:${dayKey}`) ?? 0;
+    const persistedDayCount = this.deps.quotaRepo.getQuotaCount(service, dayKey);
+    const usedRpd = Math.max(memoryDayCount, persistedDayCount);
+
+    const remainingRpm = Math.max(0, limits.rpm - usedRpm);
+    const remainingTpm = Math.max(0, limits.tpm - usedTpm);
+    const remainingRpd = Math.max(0, limits.rpd - usedRpd);
+
+    const cooldownUntil = this.cooldownUntilMs.get(service) ?? 0;
+    if (cooldownUntil > now) {
+      return {
+        allowed: false,
+        reason: 'cooldown_active',
+        retryAfterMs: cooldownUntil - now,
+        remainingRpm,
+        remainingTpm,
+        remainingRpd,
+      };
+    }
+
+    if (usedRpd >= limits.rpd) {
+      const msIntoDay = now % 86_400_000;
+      return {
+        allowed: false,
+        reason: 'rpd_exceeded',
+        retryAfterMs: Math.max(1_000, 86_400_000 - msIntoDay),
+        remainingRpm,
+        remainingTpm,
+        remainingRpd: 0,
+      };
+    }
+
+    const oldestTs = activeWindow[0]?.timestampMs ?? now;
+    const windowResetMs = Math.max(1_000, oldestTs + 60_000 - now);
+
+    if (usedRpm >= limits.rpm) {
+      return {
+        allowed: false,
+        reason: 'rpm_exceeded',
+        retryAfterMs: windowResetMs,
+        remainingRpm: 0,
+        remainingTpm,
+        remainingRpd,
+      };
+    }
+
+    const tokensNeeded = Math.max(0, Math.ceil(estimatedTokens));
+    if (tokensNeeded > 0 && usedTpm + tokensNeeded > limits.tpm) {
+      return {
+        allowed: false,
+        reason: 'tpm_exceeded',
+        retryAfterMs: windowResetMs,
+        remainingRpm,
+        remainingTpm,
+        remainingRpd,
+      };
+    }
+
+    return {
+      allowed: true,
+      retryAfterMs: 0,
+      remainingRpm,
+      remainingTpm,
+      remainingRpd,
+    };
+  }
+
+  /**
+   * Records completed AI request and token usage into the provider's rolling 1-minute
+   * and daily budget windows.
+   */
+  recordAiUsage(provider: AiBudgetProvider, usage: AiUsageRecordInput): void {
+    const now = this.nowMs();
+    const activeWindow = this.pruneAiMinuteWindow(provider, now);
+    const totalTokens =
+      usage.totalTokens ?? Math.max(0, (usage.inputTokens ?? 0) + (usage.outputTokens ?? 0));
+    const requests = Math.max(1, usage.requests ?? 1);
+
+    for (let i = 0; i < requests; i++) {
+      activeWindow.push({
+        timestampMs: now,
+        tokens: i === 0 ? totalTokens : 0,
+      });
+    }
+    this.aiMinuteUsage.set(provider, activeWindow);
+
+    const dayKey = this.getDayKey(now);
+    const dailyKey = `${provider}:${dayKey}`;
+    this.aiDailyUsage.set(dailyKey, (this.aiDailyUsage.get(dailyKey) ?? 0) + requests);
+  }
+
   private async waitForSlot(
     service: GovernedService,
     settings: GovernorSettings,
     signal?: AbortSignal,
+    options?: { failFastOn429?: boolean; max429WaitMs?: number },
   ): Promise<void> {
     const now = this.nowMs();
     const cooldown = this.cooldownUntilMs.get(service) ?? 0;
+    if (options?.failFastOn429 && cooldown > now) {
+      const remainingCooldown = cooldown - now;
+      if (remainingCooldown > (options.max429WaitMs ?? 0)) {
+        throw new Error(`${service} rate-limited (HTTP 429)`);
+      }
+    }
     const lastAt = this.lastCallAtMs.get(service) ?? 0;
     const minSpacing = this.getMinSpacingMs(service, settings);
 
@@ -216,6 +392,9 @@ export class GlobalRateGovernor {
       (options.service === 'nominatim' || options.service === 'overpass');
     const userAgent = this.buildUserAgent(settings, requireEmail);
     const maxRetries = options.maxRetries ?? 2;
+    const isAiService = options.service === 'gemini_api' || options.service === 'groq_api';
+    const failFastOn429 = options.failFastOn429 ?? isAiService;
+    const max429WaitMs = options.max429WaitMs ?? 0;
 
     let lastError: Error | null = null;
 
@@ -224,7 +403,10 @@ export class GlobalRateGovernor {
         throw new Error('Request cancelled');
       }
 
-      await this.waitForSlot(options.service, settings, options.signal);
+      await this.waitForSlot(options.service, settings, options.signal, {
+        failFastOn429,
+        max429WaitMs,
+      });
 
       const timeoutController = new AbortController();
       const timeoutHandle = setTimeout(() => {
@@ -254,13 +436,23 @@ export class GlobalRateGovernor {
 
         if (response.status === 429) {
           const retryAfterMs = parseRetryAfterMs(response.headers.get('Retry-After'));
-          const cooldownMs = Math.max(60_000, retryAfterMs ?? 60_000);
+          const cooldownMs = failFastOn429
+            ? Math.max(1_000, retryAfterMs ?? 60_000)
+            : Math.max(60_000, retryAfterMs ?? 60_000);
           this.cooldownUntilMs.set(options.service, this.nowMs() + cooldownMs);
           this.deps.logger?.warn(
-            { service: options.service, status: 429, cooldownMs, attempt },
+            { service: options.service, status: 429, cooldownMs, attempt, failFastOn429 },
             'External service returned HTTP 429; applying cooldown',
           );
           lastError = new Error(`${options.service} rate-limited (HTTP 429)`);
+          if (failFastOn429) {
+            if (max429WaitMs > 0 && retryAfterMs !== null && retryAfterMs <= max429WaitMs && attempt < maxRetries) {
+              await this.sleepMs(retryAfterMs, options.signal);
+              this.cooldownUntilMs.delete(options.service);
+              continue;
+            }
+            throw lastError;
+          }
           if (attempt < maxRetries) {
             continue;
           }

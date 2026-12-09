@@ -60,18 +60,34 @@ export class GeminiApiClient implements AiProviderAdapter {
       });
     }
 
+    const bodyJson = JSON.stringify(body);
     let rawPayload: unknown;
     if (this.options.governor) {
+      if (typeof this.options.governor.canConsumeAiBudget === 'function') {
+        const estimatedInputTokens = Math.ceil(bodyJson.length / 4);
+        const budget = this.options.governor.canConsumeAiBudget('gemini', estimatedInputTokens, model);
+        if (!budget.allowed) {
+          throw new AiProviderError({
+            code: 'rate_limit',
+            providerId: 'gemini',
+            status: 429,
+            retryAfterMs: budget.retryAfterMs,
+            message: `Gemini free-tier budget reached (${budget.reason ?? 'rate_limit'}).`,
+            retryable: true,
+          });
+        }
+      }
       try {
         rawPayload = await this.options.governor.requestJson<unknown>({
           service: 'gemini_api',
           url: endpoint,
           method: 'POST',
           headers,
-          body: JSON.stringify(body),
+          body: bodyJson,
           signal: request.signal,
           maxRetries: 2,
           requireContactEmail: false,
+          failFastOn429: true,
         });
       } catch (err) {
         if (request.signal?.aborted) {
@@ -82,11 +98,25 @@ export class GeminiApiClient implements AiProviderAdapter {
             retryable: false,
           });
         }
+        if (err instanceof AiProviderError) {
+          throw err;
+        }
         const msg = err instanceof Error ? err.message : String(err);
         if (/\bHTTP\s*(401|403)\b/i.test(msg)) {
           throw new AiProviderError({
             code: 'auth_error',
             providerId: 'gemini',
+            status: /\bHTTP\s*403\b/i.test(msg) ? 403 : 401,
+            message: msg,
+            retryable: false,
+          });
+        }
+        if (/\bHTTP\s*(400|404)\b/i.test(msg)) {
+          const status = /\bHTTP\s*404\b/i.test(msg) ? 404 : 400;
+          throw new AiProviderError({
+            code: 'invalid_model',
+            providerId: 'gemini',
+            status,
             message: msg,
             retryable: false,
           });
@@ -98,6 +128,14 @@ export class GeminiApiClient implements AiProviderAdapter {
             status: 429,
             message: msg,
             retryable: true,
+          });
+        }
+        if (/\bHTTP\s*4\d\d\b/i.test(msg)) {
+          throw new AiProviderError({
+            code: 'invalid_response',
+            providerId: 'gemini',
+            message: msg,
+            retryable: false,
           });
         }
         if (/\bHTTP\s*5\d\d\b/i.test(msg)) {
@@ -194,7 +232,15 @@ export class GeminiApiClient implements AiProviderAdapter {
     }
 
     const latencyMs = Math.max(0, Date.now() - startedAt);
-    return parseGeminiGenerateContentResponse(rawPayload, model, latencyMs);
+    const result = parseGeminiGenerateContentResponse(rawPayload, model, latencyMs);
+    if (typeof this.options.governor?.recordAiUsage === 'function') {
+      this.options.governor.recordAiUsage('gemini', {
+        inputTokens: result.usage.inputTokens,
+        outputTokens: result.usage.outputTokens,
+        model,
+      });
+    }
+    return result;
   }
 
   async testConnection(): Promise<{ ok: boolean; message: string }> {

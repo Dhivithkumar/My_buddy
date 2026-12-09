@@ -160,4 +160,87 @@ describe('GlobalRateGovernor and AreaCacheRepository', () => {
       db.close();
     }
   });
+
+  it('enforces per-provider free-tier RPM/TPM/RPD budgets and fast-fails AI 429s without 60s sleep', async () => {
+    const db = createTempDb();
+    try {
+      const quotaRepo = new QuotaRepository(db);
+      let fakeNow = Date.UTC(2026, 11, 9, 10, 0, 0);
+      const recordedSleeps: number[] = [];
+
+      const mockFetch = vi.fn(async () =>
+        new Response(JSON.stringify({ error: { message: 'rate limited' } }), {
+          status: 429,
+          headers: { 'Retry-After': '60' },
+        }),
+      );
+
+      const governor = new GlobalRateGovernor({
+        quotaRepo,
+        fetchImpl: mockFetch as unknown as typeof fetch,
+        nowMs: () => fakeNow,
+        sleepMs: async (ms) => {
+          recordedSleeps.push(ms);
+          fakeNow += ms;
+        },
+      });
+
+      // 1) Gemini RPM budget: 15 requests allowed in 1 minute, 16th blocked
+      for (let i = 0; i < 15; i++) {
+        expect(governor.canConsumeAiBudget('gemini', 500).allowed).toBe(true);
+        governor.recordAiUsage('gemini', { inputTokens: 400, outputTokens: 100 });
+      }
+      const rpmBlocked = governor.canConsumeAiBudget('gemini', 500);
+      expect(rpmBlocked.allowed).toBe(false);
+      expect(rpmBlocked.reason).toBe('rpm_exceeded');
+      expect(rpmBlocked.remainingRpm).toBe(0);
+
+      // Advance past 60s window -> budget resets
+      fakeNow += 61_000;
+      expect(governor.canConsumeAiBudget('gemini', 500).allowed).toBe(true);
+
+      // 2) Groq TPM budget: 12k TPM on 70b vs 20k TPM on llama-3.1-8b-instant
+      governor.recordAiUsage('groq', { inputTokens: 11_000, outputTokens: 500, model: 'llama-3.3-70b-versatile' });
+      const tpmBlocked70b = governor.canConsumeAiBudget('groq', 1_000, 'llama-3.3-70b-versatile');
+      expect(tpmBlocked70b.allowed).toBe(false);
+      expect(tpmBlocked70b.reason).toBe('tpm_exceeded');
+
+      const tpmAllowed8b = governor.canConsumeAiBudget('groq', 1_000, 'llama-3.1-8b-instant');
+      expect(tpmAllowed8b.allowed).toBe(true);
+
+      // 3) RPD budget enforcement via persisted quota_usage
+      const dayKey = new Date(fakeNow).toISOString().slice(0, 10);
+      quotaRepo.incrementQuota('gemini_api', dayKey, 1_000);
+      const rpdBlocked = governor.canConsumeAiBudget('gemini', 100);
+      expect(rpdBlocked.allowed).toBe(false);
+      expect(rpdBlocked.reason).toBe('rpd_exceeded');
+
+      // 4) AI requestJson fails fast on 429 without sleeping 60_000ms
+      await expect(
+        governor.requestJson({
+          service: 'gemini_api',
+          url: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent',
+          method: 'POST',
+          body: '{}',
+          failFastOn429: true,
+        }),
+      ).rejects.toThrow(/HTTP 429/);
+      expect(recordedSleeps.some((ms) => ms >= 60_000)).toBe(false);
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+
+      // Cooldown blocks subsequent fast-fail AI calls immediately without sleeping
+      await expect(
+        governor.requestJson({
+          service: 'gemini_api',
+          url: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent',
+          method: 'POST',
+          body: '{}',
+          failFastOn429: true,
+        }),
+      ).rejects.toThrow(/HTTP 429/);
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+    } finally {
+      db.close();
+    }
+  });
 });
