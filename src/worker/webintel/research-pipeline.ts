@@ -17,6 +17,7 @@ import {
   NO_WEBSITE_DISPLAY_TEXT,
   SIX_HOURS_MS,
   SOURCE_RANK,
+  type HttpFailureCategory,
   type WebsiteCandidate,
   type WebsiteClassification,
 } from '../../core/webintel/types';
@@ -32,6 +33,7 @@ import { verifyAndPersistContacts } from './contact-verifier';
 import { lookupCrtShCandidates } from './crt-sh';
 import { defaultDnsAndTlsAdapter, type DnsAndTlsAdapter } from './dns-tls';
 import { fetchWebsiteSafely } from './http-fetcher';
+import { searchBusinessWebPresence } from './web-search';
 
 export interface ResearchPipelineOptions {
   denylist: ReadonlySet<string>;
@@ -41,6 +43,8 @@ export interface ResearchPipelineOptions {
   signal?: AbortSignal;
   enableCandidateProbe?: boolean;
   enableCtLookup?: boolean;
+  enableWebSearch?: boolean;
+  webSearchFetchImpl?: typeof fetch;
   manualCandidateUrl?: string;
   nowIso?: string;
 }
@@ -129,6 +133,11 @@ export async function researchBusinessWebPresence(
   }
 
   const allCandidates = new Map<string, WebsiteCandidate>();
+  const strongCandidateDomains = new Set<string>();
+  const websiteFailureDetails = new Map<
+    string,
+    { httpStatus: number | null; failureCategory: HttpFailureCategory | null }
+  >();
   for (const c of candidateCollection.candidates) {
     allCandidates.set(c.domain, c);
   }
@@ -157,12 +166,90 @@ export async function researchBusinessWebPresence(
     });
 
     for (const domain of ctResult.domains) {
+      strongCandidateDomains.add(domain);
       if (!allCandidates.has(domain)) {
         allCandidates.set(domain, {
           url: `https://${domain}`,
           domain,
           sourceOrigin: 'ct_log',
           sourceDetail: `Certificate Transparency log (${ctResult.queryTerm})`,
+          osmEmailDomains: candidateCollection.osmEmailDomains,
+        });
+      }
+    }
+  }
+
+  // Optional polite web search discovery (finds different-named websites & snippet emails)
+  const canRunWebSearch =
+    Boolean(options.enableWebSearch) &&
+    (Boolean(options.webSearchFetchImpl) || process.env.VITEST !== 'true');
+  if (canRunWebSearch && allCandidates.size === 0) {
+    const searchRes = await searchBusinessWebPresence({
+      businessName: details.business.displayName,
+      city: details.business.city,
+      country: details.business.countryCode,
+      primaryPhoneE164: details.business.primaryPhoneE164,
+      denylist: options.denylist,
+      governor: options.governor,
+      fetchImpl: options.webSearchFetchImpl,
+      signal: options.signal,
+    });
+
+    const searchEvidence = evidenceRepo.append({
+      businessId,
+      kind: 'http_check',
+      url: 'https://html.duckduckgo.com/html/',
+      observedAt: nowIso,
+      value: {
+        purpose: 'web_search',
+        query: searchRes.query,
+        candidateCount: searchRes.candidateUrls.length,
+        emailCount: searchRes.emails.length,
+        blockedByBotCheck: searchRes.blockedByBotCheck,
+        error: searchRes.error,
+      },
+      collectorVersion: COLLECTOR_VERSION,
+    });
+
+    const newSnippetEmails = searchRes.emails.filter(
+      (e) => !contactRepo.getByUniqueKey(businessId, 'email', e.emailNorm),
+    );
+    if (newSnippetEmails.length > 0) {
+      const savedSnippetContacts = await verifyAndPersistContacts({
+        businessId,
+        candidates: newSnippetEmails.map((e) => ({
+          type: 'email' as const,
+          value: e.email,
+          valueNorm: e.emailNorm,
+          fromOfficialWebsite: false,
+          emailDomain: e.domain,
+          sourceUrl: e.sourceUrl || 'search_snippet',
+        })),
+        siteEvidenceId: null,
+        rawEvidenceId: searchEvidence.id,
+        dnsAdapter,
+        contactRepo,
+        evidenceRepo,
+        observedAt: nowIso,
+      });
+      contactsPersisted += savedSnippetContacts.length;
+    }
+
+    const prioritizedCandidates = [
+      ...searchRes.candidateUrls.filter((c) => c.isStrongCandidate),
+      ...searchRes.candidateUrls.filter((c) => !c.isStrongCandidate),
+    ].slice(0, 3);
+
+    for (const candidate of prioritizedCandidates) {
+      if (candidate.isStrongCandidate) {
+        strongCandidateDomains.add(candidate.domain);
+      }
+      if (!allCandidates.has(candidate.domain)) {
+        allCandidates.set(candidate.domain, {
+          url: candidate.url,
+          domain: candidate.domain,
+          sourceOrigin: 'discovery_raw',
+          sourceDetail: `Web search (${candidate.strongMatchReasons.join(', ') || 'organic'})`,
           osmEmailDomains: candidateCollection.osmEmailDomains,
         });
       }
@@ -208,6 +295,10 @@ export async function researchBusinessWebPresence(
       dnsTlsAdapter: dnsAdapter,
       sharedDispatcher: options.sharedDispatcher,
       signal: options.signal,
+    });
+    websiteFailureDetails.set(candidate.domain, {
+      httpStatus: fetchResult.observation.status,
+      failureCategory: fetchResult.observation.failureCategory,
     });
     websitesChecked += 1;
 
@@ -536,10 +627,18 @@ export async function researchBusinessWebPresence(
       (w) => w.sourceOrigin === 'human_entered',
     ),
     hasHumanMarkedNoWebsite: hasHumanNoWebsite,
-    checkedWebsites: persistedWebsites.map((w) => ({
-      classification: w.classification,
-      ownershipScore: w.ownershipScore,
-    })),
+    hasStrongDiscoveryCandidate: strongCandidateDomains.size > 0,
+    checkedWebsites: persistedWebsites.map((w) => {
+      const obs = websiteFailureDetails.get(w.domain);
+      return {
+        classification: w.classification,
+        ownershipScore: w.ownershipScore,
+        httpStatus: w.httpStatus ?? obs?.httpStatus ?? null,
+        failureCategory: obs?.failureCategory ?? null,
+        sourceOrigin: w.sourceOrigin,
+        isStrongCandidate: strongCandidateDomains.has(w.domain),
+      };
+    }),
   });
 
   const latestEvidenceIds = evidenceRepo

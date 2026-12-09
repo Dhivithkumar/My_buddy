@@ -4,9 +4,11 @@ import {
   type ClassificationResult,
   type FetchCheckObservation,
   type HtmlSignals,
+  type HttpFailureCategory,
   type OutdatedSignalDetail,
   type OwnershipScoreBreakdown,
   type WebsiteClassification,
+  type WebsiteSourceOrigin,
 } from './types';
 
 export interface ClassifyWebsiteInput {
@@ -247,9 +249,14 @@ export interface BusinessWebsiteSummaryInput {
   hasLinkedOfficialSiteFromSocial: boolean;
   hasHumanOverrideOfficialUrl: boolean;
   hasHumanMarkedNoWebsite: boolean;
+  hasStrongDiscoveryCandidate?: boolean;
   checkedWebsites: ReadonlyArray<{
     classification: WebsiteClassification;
     ownershipScore: number;
+    httpStatus?: number | null;
+    failureCategory?: HttpFailureCategory | null;
+    sourceOrigin?: WebsiteSourceOrigin;
+    isStrongCandidate?: boolean;
   }>;
 }
 
@@ -281,12 +288,30 @@ export function resolveBusinessOverallWebsiteClass(
   const anyCandidateScoreAtLeast25 = input.checkedWebsites.some(
     (w) => w.ownershipScore >= 25,
   );
+  const anyWafOrTlsFailure = input.checkedWebsites.some(
+    (w) =>
+      w.httpStatus === 403 ||
+      w.httpStatus === 429 ||
+      w.failureCategory === 'http_4xx' ||
+      w.failureCategory === 'tls_error',
+  );
+  const anyStrongCandidateEvidence =
+    Boolean(input.hasStrongDiscoveryCandidate) ||
+    input.checkedWebsites.some(
+      (w) =>
+        w.isStrongCandidate === true ||
+        w.sourceOrigin === 'ct_log' ||
+        w.sourceOrigin === 'discovery_raw' ||
+        w.sourceOrigin === 'osm_tag',
+    );
 
   if (
     !input.hasNonDenylistedDiscoveryWebsiteTag &&
     !input.hasLinkedOfficialSiteFromSocial &&
     !input.hasHumanOverrideOfficialUrl &&
-    !anyCandidateScoreAtLeast25
+    !anyCandidateScoreAtLeast25 &&
+    !anyWafOrTlsFailure &&
+    !anyStrongCandidateEvidence
   ) {
     return 'NO_WEBSITE_FOUND';
   }

@@ -347,8 +347,9 @@ export async function qualifyPendingCampaignBusinesses(
       dnsTlsAdapter: deps.dnsTlsAdapter,
       sharedDispatcher: deps.sharedDispatcher,
       signal,
-      enableCandidateProbe: false,
-      enableCtLookup: false,
+      enableCandidateProbe: true,
+      enableCtLookup: true,
+      enableWebSearch: true,
     });
     bundleRepo.updateCampaignBusinessStage(deps.campaign.id, row.business_id, 'researched');
 

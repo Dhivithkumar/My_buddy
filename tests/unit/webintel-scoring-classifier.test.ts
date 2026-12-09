@@ -295,6 +295,44 @@ describe('Phase 3 ownership scoring & 6-state classification', () => {
       }),
     ).toBe('INSUFFICIENT_EVIDENCE');
 
+    // HTTP 403/429 WAF block or tls_error must NEVER collapse to NO_WEBSITE_FOUND
+    expect(
+      resolveBusinessOverallWebsiteClass({
+        hasNonDenylistedDiscoveryWebsiteTag: false,
+        hasLinkedOfficialSiteFromSocial: false,
+        hasHumanOverrideOfficialUrl: false,
+        hasHumanMarkedNoWebsite: false,
+        checkedWebsites: [
+          {
+            classification: 'INSUFFICIENT_EVIDENCE',
+            ownershipScore: 0,
+            httpStatus: 403,
+            failureCategory: 'http_4xx',
+            sourceOrigin: 'discovery_raw',
+          },
+        ],
+      }),
+    ).toBe('INSUFFICIENT_EVIDENCE');
+
+    // Strong web-search or CT candidate with INSUFFICIENT_EVIDENCE must NOT collapse to NO_WEBSITE_FOUND
+    expect(
+      resolveBusinessOverallWebsiteClass({
+        hasNonDenylistedDiscoveryWebsiteTag: false,
+        hasLinkedOfficialSiteFromSocial: false,
+        hasHumanOverrideOfficialUrl: false,
+        hasHumanMarkedNoWebsite: false,
+        hasStrongDiscoveryCandidate: true,
+        checkedWebsites: [
+          {
+            classification: 'INSUFFICIENT_EVIDENCE',
+            ownershipScore: 0,
+            sourceOrigin: 'ct_log',
+            isStrongCandidate: true,
+          },
+        ],
+      }),
+    ).toBe('INSUFFICIENT_EVIDENCE');
+
     const probes = buildCandidateDomainProbes('Sri Murugan Garments Pvt Ltd', 'IN', 6);
     expect(probes.length).toBeLessThanOrEqual(6);
     expect(probes[0]?.domain).toMatch(/\.in$|\.co\.in$|\.com$/);
