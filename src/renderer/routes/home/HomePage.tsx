@@ -49,6 +49,9 @@ export function HomePage({
   const [quickContactEmail, setQuickContactEmail] = useState('');
   const [rescheduleTarget, setRescheduleTarget] = useState<CrmReminderRecord | null>(null);
   const [rescheduleLocalValue, setRescheduleLocalValue] = useState('');
+  const [lookupBusinessName, setLookupBusinessName] = useState('');
+  const [lookupCity, setLookupCity] = useState('');
+  const [lookupCountry, setLookupCountry] = useState('US');
 
   const summaryQuery = useQuery({
     queryKey: ['home-summary'],
@@ -154,6 +157,26 @@ export function HomePage({
     },
   });
 
+  const quickLookupMutation = useMutation({
+    mutationFn: (input: { businessName: string; city: string; country: string }) =>
+      window.buddy.search.quickLookup(input),
+    onSuccess: (res) => {
+      setBanner({
+        kind: 'success',
+        text: 'Quick Lookup started. Checking website and contact email...',
+      });
+      void queryClient.invalidateQueries({ queryKey: ['home-summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['campaigns'] });
+      onFindClients(res.campaignId);
+    },
+    onError: (err) => {
+      setBanner({
+        kind: 'error',
+        text: err instanceof Error ? err.message : 'Could not start Quick Lookup',
+      });
+    },
+  });
+
   if (summaryQuery.isLoading) {
     return <LoadingState label="Loading your client workspace..." />;
   }
@@ -170,6 +193,21 @@ export function HomePage({
   const handleQuickSetupSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     quickSetupMutation.mutate();
+  };
+
+  const handleQuickLookupSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const businessName = lookupBusinessName.trim();
+    const city = lookupCity.trim();
+    const country = lookupCountry.trim().toUpperCase();
+    if (!businessName || !city || country.length !== 2) {
+      setBanner({
+        kind: 'error',
+        text: 'Enter a business name, city, and 2-letter country code (e.g. US, GB, CA).',
+      });
+      return;
+    }
+    quickLookupMutation.mutate({ businessName, city, country });
   };
 
   return (
@@ -231,6 +269,52 @@ export function HomePage({
       {banner?.kind === 'error' && (
         <ErrorBanner title="Action Needed" message={banner.text} onDismiss={() => setBanner(null)} />
       )}
+
+      {/* Instant Quick Lookup Bar */}
+      <section className="rounded-xl border border-sky-500/30 bg-slate-900/75 p-4">
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-semibold text-white">Instant Quick Lookup</h3>
+            <p className="text-xs text-slate-400">
+              Look up a specific business by name and city to check its website status and find a contact email.
+            </p>
+          </div>
+        </div>
+        <form
+          onSubmit={handleQuickLookupSubmit}
+          className="grid grid-cols-1 gap-2.5 sm:grid-cols-12"
+        >
+          <input
+            type="text"
+            placeholder="Business Name (e.g. Acme Dental)"
+            value={lookupBusinessName}
+            onChange={(e) => setLookupBusinessName(e.target.value)}
+            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500 sm:col-span-5"
+          />
+          <input
+            type="text"
+            placeholder="City (e.g. Austin)"
+            value={lookupCity}
+            onChange={(e) => setLookupCity(e.target.value)}
+            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500 sm:col-span-3"
+          />
+          <input
+            type="text"
+            placeholder="Country (e.g. US)"
+            maxLength={2}
+            value={lookupCountry}
+            onChange={(e) => setLookupCountry(e.target.value.toUpperCase())}
+            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm uppercase text-white placeholder:text-slate-500 sm:col-span-1"
+          />
+          <button
+            type="submit"
+            disabled={quickLookupMutation.isPending}
+            className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-500 disabled:opacity-50 sm:col-span-3"
+          >
+            {quickLookupMutation.isPending ? 'Checking...' : 'Check Website & Find Email'}
+          </button>
+        </form>
+      </section>
 
       {/* Active Background Search / Research Banner */}
       {summary && summary.activeJobsCount > 0 && (

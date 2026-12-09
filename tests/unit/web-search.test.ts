@@ -344,4 +344,57 @@ describe('Phase 2 web search discovery helper', () => {
       db.close();
     }
   });
+
+  it('extracts external non-denylisted website URLs/domains and emails from social/directory snippets', () => {
+    const html = `
+      <div class="results">
+        <div class="result results_links">
+          <a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.facebook.com%2FKovaiRoasters%2F">Kovai Roasters - Facebook</a>
+          <div class="result__snippet">Specialty coffee in Tiruppur. Visit us at https://kovairoasters.com/shop or follow instagram.com/kovairoasters. Email hello@kovairoasters.com</div>
+        </div>
+        <div class="result results_links">
+          <a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.instagram.com%2Fotherbrand%2F">OtherBrand (otherbrand.co.in) - Instagram</a>
+          <div class="result__snippet">DM us or reach desk@onlyemail.org for wholesale.</div>
+        </div>
+      </div>
+    `;
+
+    const parsed = parseDuckDuckGoHtml(html, {
+      businessName: 'Kovai Roasters',
+      city: 'Tiruppur',
+      denylist: DENYLIST,
+    });
+
+    expect(parsed.results).toHaveLength(2);
+    expect(parsed.results.every((r) => r.isDenylisted)).toBe(true);
+
+    // Both hidden external domains should be promoted as strong candidates;
+    // denylisted instagram.com and email-only domain onlyemail.org should NOT be added.
+    expect(parsed.candidateUrls.map((c) => c.domain)).toEqual([
+      'kovairoasters.com',
+      'otherbrand.co.in',
+    ]);
+    expect(parsed.candidateUrls[0]?.url).toBe('https://kovairoasters.com/shop');
+    expect(parsed.candidateUrls[0]?.isStrongCandidate).toBe(true);
+    expect(parsed.candidateUrls[0]?.strongMatchReasons).toContain('social_snippet_link');
+    expect(parsed.candidateUrls[1]?.url).toBe('https://otherbrand.co.in/');
+    expect(parsed.candidateUrls[1]?.isStrongCandidate).toBe(true);
+    expect(parsed.candidateUrls[1]?.strongMatchReasons).toContain('social_snippet_link');
+
+    // Emails extracted from social snippets should be attributed to the social result URL
+    expect(parsed.emails).toEqual([
+      {
+        email: 'hello@kovairoasters.com',
+        emailNorm: 'hello@kovairoasters.com',
+        domain: 'kovairoasters.com',
+        sourceUrl: 'https://www.facebook.com/KovaiRoasters/',
+      },
+      {
+        email: 'desk@onlyemail.org',
+        emailNorm: 'desk@onlyemail.org',
+        domain: 'onlyemail.org',
+        sourceUrl: 'https://www.instagram.com/otherbrand/',
+      },
+    ]);
+  });
 });

@@ -61,7 +61,7 @@ import type { ReplyRepository } from '../db/repo/reply-repo';
 import type { ScheduledSendRepository } from '../db/repo/scheduled-send-repo';
 import { resolveCountryPolicyTier } from '../core/compliance/countries';
 import { DEFAULT_GROQ_MODEL, SUPPORTED_GROQ_MODELS } from '../core/ai';
-import { IPC_CHANNELS } from '../shared/ipc-contract';
+import { IPC_CHANNELS, parseQuickLookupInput } from '../shared/ipc-contract';
 import {
   parseAddManualNoteInput,
   parseAddSuppressionInput,
@@ -2990,6 +2990,74 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
     handleSafely(deps.logger, 'search.deletePreset', () => {
       const { id } = parseIdInput(rawInput, 'search.deletePreset');
       return { deleted: deps.presetRepo.delete(id) };
+    }),
+  );
+
+  ipcMain.handle(IPC_CHANNELS.SEARCH_QUICK_LOOKUP, (_event, rawInput: unknown) =>
+    handleSafely(deps.logger, 'search.quickLookup', () => {
+      const input = parseQuickLookupInput(rawInput);
+
+      const activeRun = deps.discoveryRepo.getActiveRun();
+      if (activeRun) {
+        throw new Error(
+          'Another campaign discovery run is currently active. Pause or cancel it before starting a Quick Lookup.',
+        );
+      }
+
+      const categories = loadCombinedCategories().categories;
+      const services = deps.serviceRepo.list();
+      const activeServiceCodes = services
+        .filter((s) => s.active)
+        .map((s) => s.code)
+        .slice(0, 20);
+      if (activeServiceCodes.length === 0) {
+        throw new Error(
+          'Please activate at least one service before running a Quick Lookup.',
+        );
+      }
+
+      const playbooks = deps.playbookRepo.list(categories, services);
+      const campaignName = `Quick Lookup: ${input.businessName} (${input.city}, ${input.country})`.slice(0, 120);
+      const campaign = deps.campaignRepo.create(
+        {
+          name: campaignName,
+          config: {
+            locations: [
+              {
+                city: input.city,
+                state: '',
+                country: input.country,
+              },
+            ],
+            categoryCodes: [],
+            businessName: input.businessName,
+            serviceCodes: activeServiceCodes,
+            targetCount: 10,
+            websiteFilter: 'no_website_found',
+            minScore: 0,
+            contactRequirement: 'email',
+          },
+        },
+        categories,
+        playbooks,
+        services,
+      );
+
+      const run = deps.discoveryRepo.createRun(campaign.id, null);
+      const job = deps.jobRepo.enqueueJob('campaign_discovery', {
+        campaignId: campaign.id,
+        runId: run.id,
+      });
+      const updated = deps.discoveryRepo.updateRun(run.id, { jobId: job.id, state: 'queued' });
+      deps.discoveryRepo.appendEvent(
+        campaign.id,
+        'info',
+        'validate',
+        'Quick Lookup discovery job queued.',
+      );
+      deps.workerHost.wake();
+      deps.broadcastDiscoveryProgress({ campaignId: campaign.id, runId: updated.id });
+      return { campaignId: campaign.id, jobId: job.id };
     }),
   );
 

@@ -12,6 +12,12 @@ const REALISTIC_USER_AGENT =
 const EMAIL_CANDIDATE_RE =
   /[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+/gi;
 
+const SNIPPET_URL_OR_DOMAIN_RE =
+  /(?:https?:\/\/[^\s<>"'()]+|(?:www\.)?[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+(?:\/[^\s<>"'()]*)?)/gi;
+
+const STATIC_OR_CODE_EXT_RE =
+  /\.(?:png|jpe?g|gif|webp|svg|ico|css|js|mjs|cjs|ts|tsx|jsx|woff2?|ttf|eot|pdf|zip|rar|mp4|mp3|avi|mov|doc|docx|xls|xlsx|ppt|pptx|csv|json|xml|txt|md)$/i;
+
 const BOT_CHALLENGE_MARKERS = [
   'anomaly-modal',
   'g-recaptcha',
@@ -188,6 +194,61 @@ function extractEmailsFromText(
 }
 
 /**
+ * Extracts external non-denylisted website URLs or bare domains mentioned inside
+ * social/directory titles and snippets so hidden websites linked in bios are caught.
+ */
+function extractExternalCandidatesFromSnippet(
+  title: string,
+  snippet: string,
+  context: {
+    businessName: string;
+    city?: string | null;
+    primaryPhoneE164?: string | null;
+    denylist: ReadonlySet<string>;
+  },
+  seenDomains: Set<string>,
+  candidateUrls: WebSearchCandidateUrl[],
+): void {
+  // Mask email addresses first so email domains are not mistaken for standalone website URLs
+  const textWithoutEmails = `${title} ${snippet}`.replace(EMAIL_CANDIDATE_RE, ' ');
+  const matches = textWithoutEmails.match(SNIPPET_URL_OR_DOMAIN_RE);
+  if (!matches) {
+    return;
+  }
+
+  const snippetMatchReasons = evaluateStrongMatchReasons(title, snippet, context);
+
+  for (const rawMatch of matches) {
+    const cleaned = rawMatch.replace(/[.,;:!?)\]}]+$/g, '').replace(/^[(\[{]+/g, '');
+    if (!cleaned) {
+      continue;
+    }
+    if (!/^https?:\/\//i.test(cleaned) && STATIC_OR_CODE_EXT_RE.test(cleaned)) {
+      continue;
+    }
+
+    const candidateNorm = normalizeWebsiteUrl(cleaned, context.denylist);
+    if (!candidateNorm || !candidateNorm.registrableDomain || candidateNorm.isDenylisted) {
+      continue;
+    }
+    if (seenDomains.has(candidateNorm.registrableDomain)) {
+      continue;
+    }
+
+    seenDomains.add(candidateNorm.registrableDomain);
+    const strongMatchReasons = Array.from(new Set(['social_snippet_link', ...snippetMatchReasons]));
+    candidateUrls.push({
+      url: candidateNorm.normalizedUrl,
+      domain: candidateNorm.registrableDomain,
+      title,
+      snippet,
+      isStrongCandidate: true,
+      strongMatchReasons,
+    });
+  }
+}
+
+/**
  * Parses DuckDuckGo HTML organic search results, filtering candidate website URLs
  * against the denylist and extracting valid email addresses from titles/snippets.
  */
@@ -276,6 +337,8 @@ export function parseDuckDuckGoHtml(
         isStrongCandidate,
         strongMatchReasons,
       });
+    } else if (normalized.isDenylisted) {
+      extractExternalCandidatesFromSnippet(title, snippet, context, seenDomains, candidateUrls);
     }
 
     return undefined;

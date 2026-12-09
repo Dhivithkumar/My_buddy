@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseEnqueueDummyInput, parseListJobsInput } from '../../src/shared/ipc-validation';
+import { parseQuickLookupInput } from '../../src/shared/ipc-contract';
 
 describe('IPC payload Zod validation', () => {
   it('accepts valid enqueueDummy payload and applies defaults', () => {
@@ -32,5 +33,40 @@ describe('IPC payload Zod validation', () => {
     expect(() => parseListJobsInput({ limit: 0 })).toThrow(/Invalid IPC payload/);
     expect(() => parseListJobsInput({ limit: 101 })).toThrow(/Invalid IPC payload/);
     expect(() => parseListJobsInput({ limit: 10, extra: true })).toThrow(/Invalid IPC payload/);
+  });
+
+  it('validates search.quickLookup input and normalizes country code', () => {
+    expect(
+      parseQuickLookupInput({
+        businessName: '  Acme Dental  ',
+        city: '  Austin ',
+        country: 'us',
+      }),
+    ).toEqual({
+      businessName: 'Acme Dental',
+      city: 'Austin',
+      country: 'US',
+    });
+
+    expect(() =>
+      parseQuickLookupInput({ businessName: '   ', city: 'Austin', country: 'US' }),
+    ).toThrow(/Invalid IPC payload/);
+    expect(() =>
+      parseQuickLookupInput({ businessName: 'Acme Dental', city: '', country: 'US' }),
+    ).toThrow(/Invalid IPC payload/);
+    expect(() =>
+      parseQuickLookupInput({ businessName: 'Acme Dental', city: 'Austin', country: 'USA' }),
+    ).toThrow(/Invalid IPC payload/);
+    expect(() =>
+      parseQuickLookupInput({ businessName: 'Acme Dental', city: 'Austin', country: 'U' }),
+    ).toThrow(/Invalid IPC payload/);
+    expect(() =>
+      parseQuickLookupInput({
+        businessName: 'Acme Dental',
+        city: 'Austin',
+        country: 'US',
+        extra: true,
+      }),
+    ).toThrow(/Invalid IPC payload/);
   });
 });
