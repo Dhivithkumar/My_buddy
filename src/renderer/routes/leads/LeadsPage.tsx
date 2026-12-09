@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type FormEvent } from 'react';
+import { classifyEmailQuality } from '../../../core/contacts/verify-rules';
 import type { LeadsQuickFilter, ListProspectsInput } from '../../../shared/schemas';
 import type { ProspectListItem } from '../../../shared/types';
 import {
@@ -45,6 +46,45 @@ function formatScoreBadge(score: number | null): { label: string; tone: 'success
   return { label: `${score}/100 · Low Fit`, tone: 'warning' };
 }
 
+function getEmailQualityBadge(
+  bestContactValue: string | null,
+  bestContactType: ProspectListItem['bestContactType'],
+): { label: string; tone: 'success' | 'info' | 'danger' } | null {
+  if (!bestContactValue || bestContactType !== 'email') {
+    return null;
+  }
+  const quality = classifyEmailQuality(bestContactValue);
+  if (quality === 'disposable') {
+    return { label: 'Disposable Email', tone: 'danger' };
+  }
+  if (quality === 'role') {
+    return { label: 'Role Inbox', tone: 'info' };
+  }
+  return { label: 'Direct Email', tone: 'success' };
+}
+
+function getContactSourceHint(item: ProspectListItem): string | null {
+  if (!item.bestContactValue || !item.bestContactType) {
+    return null;
+  }
+  if (item.bestContactType === 'email') {
+    if (item.bestContactVerification === 'published_on_official_site') {
+      return 'Source: Official Site';
+    }
+    if (item.bestContactVerification === 'human_confirmed') {
+      return 'Source: Human Confirmed';
+    }
+    return 'Source: Listing / Snippet';
+  }
+  if (item.bestContactType === 'whatsapp') {
+    return 'Channel: WhatsApp';
+  }
+  if (item.bestContactType === 'phone') {
+    return 'Channel: Phone';
+  }
+  return null;
+}
+
 export function LeadsPage({
   initialQuickFilter = null,
   initialCampaignId = null,
@@ -63,6 +103,7 @@ export function LeadsPage({
   const [pageIndex, setPageIndex] = useState(0);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [exportOpen, setExportOpen] = useState(false);
+  const [exportPreset, setExportPreset] = useState<'no_website_email' | null>(null);
   const [manualOpen, setManualOpen] = useState(false);
   const [banner, setBanner] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   const [manualForm, setManualForm] = useState({
@@ -232,7 +273,20 @@ export function LeadsPage({
           </div>
           <button
             type="button"
-            onClick={() => setExportOpen(true)}
+            onClick={() => {
+              setExportPreset('no_website_email');
+              setExportOpen(true);
+            }}
+            className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3.5 py-2 font-medium text-amber-200 hover:bg-amber-500/25"
+          >
+            Export No-Website + Email
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setExportPreset(null);
+              setExportOpen(true);
+            }}
             disabled={totalCount === 0}
             className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 font-medium text-emerald-200 hover:bg-emerald-500/25 disabled:opacity-40"
           >
@@ -375,6 +429,11 @@ export function LeadsPage({
             const contactBadge = item.bestContactVerification
               ? getVerificationBadgeProps(item.bestContactVerification)
               : null;
+            const emailQualityBadge = getEmailQualityBadge(
+              item.bestContactValue,
+              item.bestContactType,
+            );
+            const contactSourceHint = getContactSourceHint(item);
             const scoreBadge = formatScoreBadge(item.scoreDisplayed);
             const checked = selectedIds.includes(b.id);
 
@@ -432,15 +491,23 @@ export function LeadsPage({
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800/70 bg-slate-950/40 px-3 py-2">
-                    <div>
+                    <div className="min-w-0">
                       <span className="text-slate-400">Best Contact: </span>
                       <span className="font-mono text-slate-100">
                         {item.bestContactValue ?? 'None found yet'}
                       </span>
+                      {contactSourceHint && (
+                        <span className="ml-2 text-[10px] text-slate-400">({contactSourceHint})</span>
+                      )}
                     </div>
-                    {contactBadge && (
-                      <StatusBadge label={contactBadge.label} tone={contactBadge.tone} />
-                    )}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {emailQualityBadge && (
+                        <StatusBadge label={emailQualityBadge.label} tone={emailQualityBadge.tone} />
+                      )}
+                      {contactBadge && (
+                        <StatusBadge label={contactBadge.label} tone={contactBadge.tone} />
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -493,6 +560,14 @@ export function LeadsPage({
                 const siteChip = item.websiteClassification
                   ? getWebsiteClassChip(item.websiteClassification)
                   : null;
+                const contactBadge = item.bestContactVerification
+                  ? getVerificationBadgeProps(item.bestContactVerification)
+                  : null;
+                const emailQualityBadge = getEmailQualityBadge(
+                  item.bestContactValue,
+                  item.bestContactType,
+                );
+                const contactSourceHint = getContactSourceHint(item);
                 return (
                   <tr key={b.id} className="hover:bg-slate-900/80">
                     <td className="px-3 py-2.5">
@@ -528,8 +603,26 @@ export function LeadsPage({
                         </div>
                       )}
                     </td>
-                    <td className="px-3 py-2.5 font-mono text-slate-200">
-                      {item.bestContactValue ?? <span className="text-slate-500">None</span>}
+                    <td className="px-3 py-2.5">
+                      <div className="font-mono text-slate-200">
+                        {item.bestContactValue ?? <span className="text-slate-500">None</span>}
+                      </div>
+                      {(emailQualityBadge || contactBadge || contactSourceHint) && (
+                        <div className="mt-1 flex flex-wrap items-center gap-1">
+                          {emailQualityBadge && (
+                            <StatusBadge
+                              label={emailQualityBadge.label}
+                              tone={emailQualityBadge.tone}
+                            />
+                          )}
+                          {contactBadge && (
+                            <StatusBadge label={contactBadge.label} tone={contactBadge.tone} />
+                          )}
+                          {contactSourceHint && (
+                            <span className="text-[10px] text-slate-400">{contactSourceHint}</span>
+                          )}
+                        </div>
+                      )}
                     </td>
                     <td className="max-w-xs truncate px-3 py-2.5 text-slate-300">
                       {item.topOpportunityTitle ?? '—'}
@@ -694,7 +787,11 @@ export function LeadsPage({
         totalFilteredCount={totalCount}
         selectedBusinessIds={selectedIds}
         activeFilters={activeFilters}
-        onClose={() => setExportOpen(false)}
+        initialPreset={exportPreset}
+        onClose={() => {
+          setExportOpen(false);
+          setExportPreset(null);
+        }}
         onResult={(res) => setBanner(res)}
       />
     </div>

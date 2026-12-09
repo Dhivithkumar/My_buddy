@@ -8,6 +8,7 @@ interface ExportDialogProps {
   totalFilteredCount: number;
   selectedBusinessIds: string[];
   activeFilters: Partial<ListProspectsInput>;
+  initialPreset?: 'no_website_email' | null;
   onClose: () => void;
   onResult: (banner: { kind: 'success' | 'error'; text: string }) => void;
 }
@@ -17,20 +18,31 @@ export function ExportDialog({
   totalFilteredCount,
   selectedBusinessIds,
   activeFilters,
+  initialPreset = null,
   onClose,
   onResult,
 }: ExportDialogProps) {
   const [format, setFormat] = useState<'csv' | 'xlsx'>('xlsx');
+  const [preset, setPreset] = useState<'current' | 'no_website_email'>(
+    initialPreset === 'no_website_email' ? 'no_website_email' : 'current',
+  );
+  const [emailFilter, setEmailFilter] = useState<'has_email' | 'sendable_email'>('has_email');
   const [mode, setMode] = useState<'filtered' | 'selected'>(
-    selectedBusinessIds.length > 0 ? 'selected' : 'filtered',
+    initialPreset === 'no_website_email'
+      ? 'filtered'
+      : selectedBusinessIds.length > 0
+        ? 'selected'
+        : 'filtered',
   );
   const [progress, setProgress] = useState<ExportProgressEvent | null>(null);
 
   useEffect(() => {
     if (!open) return;
-    setMode(selectedBusinessIds.length > 0 ? 'selected' : 'filtered');
+    const isPreset = initialPreset === 'no_website_email';
+    setPreset(isPreset ? 'no_website_email' : 'current');
+    setMode(isPreset ? 'filtered' : selectedBusinessIds.length > 0 ? 'selected' : 'filtered');
     setProgress(null);
-  }, [open, selectedBusinessIds.length]);
+  }, [open, initialPreset, selectedBusinessIds.length]);
 
   useEffect(() => {
     if (!open) return;
@@ -39,12 +51,22 @@ export function ExportDialog({
     });
   }, [open]);
 
+  const effectiveFilters: Partial<ListProspectsInput> =
+    preset === 'no_website_email'
+      ? {
+          ...activeFilters,
+          quickFilter: 'no_website_with_email',
+          websiteClassification: 'NO_WEBSITE_FOUND',
+          contactQuality: emailFilter,
+        }
+      : activeFilters;
+
   const exportMutation = useMutation({
     mutationFn: () =>
       window.buddy.exports.exportProspects({
         format,
         mode,
-        ...(mode === 'filtered' ? { filters: activeFilters } : { selectedBusinessIds }),
+        ...(mode === 'filtered' ? { filters: effectiveFilters } : { selectedBusinessIds }),
       }),
     onSuccess: (res) => {
       if (res.cancelled) {
@@ -80,6 +102,64 @@ export function ExportDialog({
 
         <div className="space-y-3 text-xs">
           <div className="space-y-1.5">
+            <div className="font-medium text-slate-300">Quick Preset</div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setPreset('current')}
+                className={`rounded-md border px-2.5 py-1 text-xs font-medium ${
+                  preset === 'current'
+                    ? 'border-sky-500 bg-sky-600/25 text-sky-100'
+                    : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'
+                }`}
+              >
+                Current View Filters
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPreset('no_website_email');
+                  setMode('filtered');
+                }}
+                className={`rounded-md border px-2.5 py-1 text-xs font-medium ${
+                  preset === 'no_website_email'
+                    ? 'border-amber-500 bg-amber-500/20 text-amber-100'
+                    : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'
+                }`}
+              >
+                No Website + Email Leads
+              </button>
+            </div>
+            {preset === 'no_website_email' && (
+              <div className="space-y-1.5 rounded-lg border border-amber-500/30 bg-amber-950/20 p-2.5 text-[11px] text-amber-200">
+                <div>
+                  Filters to <span className="font-mono">NO_WEBSITE_FOUND</span> businesses with an active email contact.
+                </div>
+                <div className="flex gap-3 pt-0.5">
+                  <label className="flex items-center gap-1.5 text-slate-200">
+                    <input
+                      type="radio"
+                      name="email-quality-preset"
+                      checked={emailFilter === 'has_email'}
+                      onChange={() => setEmailFilter('has_email')}
+                    />
+                    All emails (has_email)
+                  </label>
+                  <label className="flex items-center gap-1.5 text-slate-200">
+                    <input
+                      type="radio"
+                      name="email-quality-preset"
+                      checked={emailFilter === 'sendable_email'}
+                      onChange={() => setEmailFilter('sendable_email')}
+                    />
+                    Sendable only (sendable_email)
+                  </label>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
             <div className="font-medium text-slate-300">Scope</div>
             <label className="flex items-center gap-2 text-slate-200">
               <input
@@ -88,7 +168,9 @@ export function ExportDialog({
                 checked={mode === 'filtered'}
                 onChange={() => setMode('filtered')}
               />
-              All matching current filters ({totalFilteredCount} prospect(s))
+              {preset === 'no_website_email'
+                ? 'All No-Website + Email leads matching preset'
+                : `All matching current filters (${totalFilteredCount} prospect(s))`}
             </label>
             <label
               className={`flex items-center gap-2 ${selectedBusinessIds.length === 0 ? 'text-slate-500' : 'text-slate-200'}`}
@@ -148,7 +230,7 @@ export function ExportDialog({
             type="button"
             disabled={
               exportMutation.isPending ||
-              (mode === 'filtered' && totalFilteredCount === 0) ||
+              (preset === 'current' && mode === 'filtered' && totalFilteredCount === 0) ||
               (mode === 'selected' && selectedBusinessIds.length === 0)
             }
             onClick={() => exportMutation.mutate()}

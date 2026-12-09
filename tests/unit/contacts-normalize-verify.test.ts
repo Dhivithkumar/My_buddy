@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  classifyEmailQuality,
   extractContactsFromHtmlSignals,
   extractContactsFromRawBusiness,
   extractHtmlSignals,
   isContactSendable,
   isContactVerifiedForUi,
+  isDisposableEmailDomain,
   normalizeContactPhone,
   normalizeEmailAddress,
   normalizeWhatsappContact,
@@ -182,5 +184,23 @@ describe('Phase 3 contact extraction, normalization & 6-level verification', () 
       'one@kovaicare.in',
       'two@kovaicare.in',
     ]);
+  });
+
+  it('identifies disposable email domains and classifies email quality', () => {
+    expect(isDisposableEmailDomain('mailinator.com')).toBe(true);
+    expect(isDisposableEmailDomain('TempMail.COM')).toBe(true);
+    expect(isDisposableEmailDomain('sub.guerrillamail.com')).toBe(true);
+    expect(isDisposableEmailDomain('yopmail.com')).toBe(true);
+    expect(isDisposableEmailDomain('kovaicare.in')).toBe(false);
+    expect(isDisposableEmailDomain('gmail.com')).toBe(false);
+    expect(isDisposableEmailDomain('')).toBe(false);
+    expect(isDisposableEmailDomain(null)).toBe(false);
+
+    expect(classifyEmailQuality('arun.kumar@kovaicare.in')).toBe('direct');
+    expect(classifyEmailQuality('info@kovaicare.in')).toBe('role');
+    expect(classifyEmailQuality('sales+web@kovaicare.in')).toBe('role');
+    expect(classifyEmailQuality('support@kovaicare.in')).toBe('role');
+    expect(classifyEmailQuality('john@mailinator.com')).toBe('disposable');
+    expect(classifyEmailQuality('info@yopmail.com')).toBe('disposable');
   });
 });

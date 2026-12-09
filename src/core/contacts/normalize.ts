@@ -7,6 +7,60 @@ const EMAIL_SUBSET_RE =
 
 const ASSET_EXTENSION_RE = /\.(?:png|jpe?g|gif|webp|svg|ico|css|js|woff2?|ttf|eot|pdf)$/i;
 
+const DISPOSABLE_EMAIL_DOMAINS = new Set([
+  'mailinator.com',
+  'tempmail.com',
+  'temp-mail.org',
+  'temp-mail.io',
+  'tmpmail.org',
+  'tmpmail.net',
+  'guerrillamail.com',
+  'guerrillamail.net',
+  'guerrillamail.org',
+  'guerrillamail.biz',
+  'sharklasers.com',
+  'grr.la',
+  'yopmail.com',
+  'yopmail.fr',
+  'yopmail.net',
+  '10minutemail.com',
+  '10minutemail.net',
+  'throwawaymail.com',
+  'trashmail.com',
+  'trashmail.net',
+  'maildrop.cc',
+  'getnada.com',
+  'dispostable.com',
+  'fakeinbox.com',
+  'mintemail.com',
+  'mohmal.com',
+  'emailondeck.com',
+  'burnermail.io',
+  'inboxkitten.com',
+  'getairmail.com',
+  'discard.email',
+]);
+
+/**
+ * Returns true if the given email domain (or a parent domain of it) is a known
+ * disposable / temporary inbox provider.
+ */
+export function isDisposableEmailDomain(domain: string | null | undefined): boolean {
+  const clean = (domain ?? '').trim().toLowerCase().replace(/^@+/, '');
+  if (!clean) {
+    return false;
+  }
+  if (DISPOSABLE_EMAIL_DOMAINS.has(clean)) {
+    return true;
+  }
+  for (const disposable of DISPOSABLE_EMAIL_DOMAINS) {
+    if (clean.endsWith(`.${disposable}`)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export interface NormalizedEmailResult {
   valid: boolean;
   email: string;
