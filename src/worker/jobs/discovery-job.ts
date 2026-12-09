@@ -43,6 +43,7 @@ import type { DnsAndTlsAdapter } from '../webintel/dns-tls';
 import {
   evaluateQualifiedMatchesForCampaign,
   qualifyPendingCampaignBusinesses,
+  syncCampaignSourceCoverageRetrieved,
 } from './discovery-qualifier';
 
 export interface DiscoveryJobPayload {
@@ -419,16 +420,19 @@ export async function executeDiscoveryJob(
 
   const canContinueDiscovery = () => remainingRawBudget() > 0;
 
-  const markSourceCoverageStatus = (sourceCode: string, status: string, retrievedDelta = 0) => {
+  const markSourceCoverageStatus = (sourceCode: string, status: string) => {
     const nextCov = { ...run!.sourceCoverage };
     const prev = nextCov[sourceCode] ?? { retrieved: 0, qualified: 0, status };
     nextCov[sourceCode] = {
-      retrieved: prev.retrieved + retrievedDelta,
+      retrieved: prev.retrieved,
       qualified: prev.qualified,
       status,
     };
     updateStage({ sourceCoverage: nextCov });
   };
+
+  let anySourceSucceeded = false;
+  let anySourceFailed = false;
 
   try {
     // Stage 1: Validate
@@ -542,6 +546,7 @@ export async function executeDiscoveryJob(
             ovtSql.params,
             duckConfig,
           );
+          anySourceSucceeded = true;
           checkpoint.overtureOffset += rows.length;
           const mapped = rows
             .map((r) =>
@@ -551,7 +556,7 @@ export async function executeDiscoveryJob(
           const filtered = filterCandidatesByBbox(mapped, area.bbox);
 
           if (filtered.length > 0) {
-            markSourceCoverageStatus('overture', 'ready', filtered.length);
+            markSourceCoverageStatus('overture', 'ready');
             const batchRes = await ingestInBatches(
               businessRepo,
               discoveryRepo,
@@ -647,6 +652,7 @@ export async function executeDiscoveryJob(
             fsqSql.params,
             duckConfig,
           );
+          anySourceSucceeded = true;
           checkpoint.fsqOffset += rows.length;
           const mapped = rows
             .map((r) =>
@@ -655,7 +661,7 @@ export async function executeDiscoveryJob(
             .filter((c): c is DiscoveryRawCandidate => c !== null);
 
           if (mapped.length > 0) {
-            markSourceCoverageStatus('foursquare_os', 'ready', mapped.length);
+            markSourceCoverageStatus('foursquare_os', 'ready');
             const batchRes = await ingestInBatches(
               businessRepo,
               discoveryRepo,
@@ -716,6 +722,7 @@ export async function executeDiscoveryJob(
           'Skipped live Overpass top-up: configure a real contact email in Settings for User-Agent compliance.',
         );
       } else {
+        let osmHadError = false;
         for (const catCode of campaign.config.categoryCodes) {
           if (checkpoint.osmDoneCategories.includes(catCode)) {
             continue;
@@ -754,7 +761,8 @@ export async function executeDiscoveryJob(
             });
 
             const parsed = parseOverpassResponse(rawOverpass, catCode, area.countryCode);
-            markSourceCoverageStatus('osm_overpass', 'ready', parsed.candidates.length);
+            anySourceSucceeded = true;
+            markSourceCoverageStatus('osm_overpass', 'ready');
             tryRecordSourceCheck(ctx.db, 'osm_overpass', 'healthy');
 
             const orderedCandidates =
@@ -804,21 +812,31 @@ export async function executeDiscoveryJob(
               );
             }
           } catch (err) {
+            anySourceFailed = true;
+            osmHadError = true;
             const msg = err instanceof Error ? err.message : String(err);
             tryRecordSourceCheck(ctx.db, 'osm_overpass', 'degraded', msg);
             markSourceCoverageStatus('osm_overpass', 'error');
+            checkpoint.osmStatus = 'failed';
             const nextCounters: DiscoveryCounters = {
               ...run.counters,
               failedRequests: run.counters.failedRequests + 1,
             };
-            run = updateStage({ counters: nextCounters, lastError: msg });
-            discoveryRepo.appendEvent(campaign.id, 'error', 'osm_topup', msg);
-            throw err;
+            run = updateStage({ checkpoint, counters: nextCounters, lastError: msg });
+            discoveryRepo.appendEvent(
+              campaign.id,
+              'error',
+              'osm_topup',
+              `${msg} Continuing with additional sources.`,
+            );
+            break;
           }
         }
 
-        checkpoint.osmStatus = 'ready';
-        updateStage({ checkpoint });
+        if (!osmHadError) {
+          checkpoint.osmStatus = 'ready';
+          updateStage({ checkpoint });
+        }
       }
     }
 
@@ -867,7 +885,8 @@ export async function executeDiscoveryJob(
             state: location.state,
             countryCode: area.countryCode,
           });
-          markSourceCoverageStatus('wikidata', 'ready', candidates.length);
+          anySourceSucceeded = true;
+          markSourceCoverageStatus('wikidata', 'ready');
           tryRecordSourceCheck(ctx.db, 'wikidata', 'healthy');
 
           if (candidates.length > 0) {
@@ -899,7 +918,11 @@ export async function executeDiscoveryJob(
             `Wikidata "${catCode}": ${candidates.length} candidate(s) found.`,
           );
         } catch (err) {
+          anySourceFailed = true;
           const msg = err instanceof Error ? err.message : String(err);
+          if (!run.lastError) {
+            run = updateStage({ lastError: msg });
+          }
           tryRecordSourceCheck(ctx.db, 'wikidata', 'degraded', msg);
           markSourceCoverageStatus('wikidata', 'degraded');
           discoveryRepo.appendEvent(
@@ -915,17 +938,44 @@ export async function executeDiscoveryJob(
       updateStage({ checkpoint });
     }
 
+    if (anySourceFailed && !anySourceSucceeded && run.counters.retrieved === 0) {
+      throw new Error(run.lastError ?? 'All discovery sources failed and 0 candidates were found.');
+    }
+
     // Final qualification sweep for any remaining 'discovered' rows in full_pipeline
-    if (isFullPipeline) {
+    if (isFullPipeline && canContinueDiscovery()) {
       checkpoint.stage = 'qualify_batch';
       updateStage({ currentStage: 'qualify_batch', checkpoint });
-      const res = await runBatchQualification(run);
-      run = res.run;
+      while (canContinueDiscovery()) {
+        const latest = discoveryRepo.getLatestRunForCampaign(campaign.id);
+        if (signal.aborted || latest?.state === 'paused' || latest?.state === 'cancelled') {
+          return latest ?? run;
+        }
+        const pendingRow = ctx.db
+          .prepare<[string], { cnt: number }>(
+            `SELECT COUNT(*) AS cnt
+             FROM campaign_business cb
+             JOIN business b ON b.id = cb.business_id
+             WHERE cb.campaign_id = ? AND cb.stage = 'discovered' AND b.merged_into_id IS NULL`,
+          )
+          .get(campaign.id);
+        if (!pendingRow || pendingRow.cnt === 0) {
+          break;
+        }
+        const res = await runBatchQualification(run);
+        run = res.run;
+        if (res.targetReached) {
+          break;
+        }
+      }
     }
 
     const finalCoverageSummary = isFullPipeline
       ? evaluateQualifiedMatchesForCampaign(ctx.db, campaign, run.sourceCoverage)
       : null;
+    const finalSourceCoverage =
+      finalCoverageSummary?.sourceCoverage ??
+      syncCampaignSourceCoverageRetrieved(ctx.db, campaign.id, run.sourceCoverage);
 
     // Stage 7: Complete
     checkpoint.stage = 'completed';
@@ -936,7 +986,7 @@ export async function executeDiscoveryJob(
       qualifiedMatchedCount:
         finalCoverageSummary?.qualifiedMatchedCount ?? run.qualifiedMatchedCount,
       rawCheckedCount: finalCoverageSummary?.rawCheckedCount ?? run.counters.created,
-      sourceCoverage: finalCoverageSummary?.sourceCoverage ?? run.sourceCoverage,
+      sourceCoverage: finalSourceCoverage,
       lastError: null,
     });
     ctx.db.prepare("UPDATE campaign SET status = 'done' WHERE id = ?").run(campaign.id);

@@ -6,6 +6,34 @@ const SINGLE_STOP_TOKENS = new Set([
   'the',
   'shop',
   'store',
+  'inc',
+  'llc',
+  'corp',
+  'limited',
+  'company',
+  'services',
+  'service',
+  'solutions',
+  'solution',
+  'group',
+  'enterprises',
+  'enterprise',
+  'international',
+  'global',
+  'clinic',
+  'agency',
+  'studio',
+  'industries',
+  'associates',
+  'partners',
+  'consulting',
+  'consultancy',
+  'technologies',
+  'tech',
+  'systems',
+  'holdings',
+  'traders',
+  'trading',
 ]);
 
 const TRANSLITERATION_MAP: Record<string, string> = {
@@ -44,10 +72,12 @@ export function normalizeBusinessName(rawName: string): string {
   value = value.replace(/&/g, ' ');
   value = value.replace(/[^\p{L}\p{N}\p{M}\s]/gu, ' ');
 
-  const tokens = value
+  const rawTokens = value
     .split(/\s+/)
     .map((token) => token.trim())
-    .filter((token) => token.length > 0 && !SINGLE_STOP_TOKENS.has(token));
+    .filter((token) => token.length > 0);
+  const filteredTokens = rawTokens.filter((token) => !SINGLE_STOP_TOKENS.has(token));
+  const tokens = filteredTokens.length > 0 ? filteredTokens : rawTokens;
 
   return tokens.join(' ').trim();
 }

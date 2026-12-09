@@ -38,6 +38,18 @@ describe('Phase 3 URL normalization & SSRF protection', () => {
     const domainNorm = normalizeRegistrableDomain('https://shop.wixsite.com/home', TEST_DENYLIST);
     expect(domainNorm.isDenylisted).toBe(true);
     expect(domainNorm.registrableDomain).toBeNull();
+
+    const blogspot = normalizeWebsiteUrl('https://kovai-dental.blogspot.com/about/', TEST_DENYLIST);
+    expect(blogspot?.isDenylisted).toBe(false);
+    expect(blogspot?.registrableDomain).toBe('kovai-dental.blogspot.com');
+
+    const githubPages = normalizeWebsiteUrl('https://alice.github.io', TEST_DENYLIST);
+    expect(githubPages?.isDenylisted).toBe(false);
+    expect(githubPages?.registrableDomain).toBe('alice.github.io');
+
+    const carrd = normalizeWebsiteUrl('https://studio.carrd.co/', TEST_DENYLIST);
+    expect(carrd?.isDenylisted).toBe(false);
+    expect(carrd?.registrableDomain).toBe('studio.carrd.co');
   });
 
   it('rejects non-HTTP schemes cleanly', () => {
@@ -53,6 +65,11 @@ describe('Phase 3 URL normalization & SSRF protection', () => {
     });
     expect(buildSameSiteUrl('https://kovaidental.in', 'https://facebook.com/kovaidental')).toBeNull();
     expect(buildSameSiteUrl('https://kovaidental.in', 'javascript:void(0)')).toBeNull();
+    expect(buildSameSiteUrl('https://alice.github.io/home', '/contact-us')).toEqual({
+      url: 'https://alice.github.io/contact-us',
+      pathname: '/contact-us',
+    });
+    expect(buildSameSiteUrl('https://alice.github.io/home', 'https://bob.github.io/about')).toBeNull();
   });
 
   it.each([

@@ -413,13 +413,21 @@ export async function fetchWebsiteSafely(
     headOutcome.failureCategory === 'ssrf_blocked' ||
     headOutcome.redirectedToDenylistedUrl !== null ||
     headOutcome.failureCategory === 'dns_nxdomain' ||
-    headOutcome.failureCategory === 'local_network_offline'
+    headOutcome.failureCategory === 'local_network_offline' ||
+    headOutcome.failureCategory === 'tls_error'
   ) {
-    const finalParsedHttps = (headOutcome.finalUrl ?? candidateUrl).startsWith('https://');
-    const tlsObs =
-      finalParsedHttps && headOutcome.failureCategory === 'tls_error'
-        ? await dnsTls.inspectTls(initialHost)
-        : null;
+    const finalUrl = headOutcome.finalUrl ?? candidateUrl;
+    const finalParsedHttps = finalUrl.startsWith('https://');
+    let tlsObs = null;
+    if (finalParsedHttps && headOutcome.failureCategory === 'tls_error') {
+      let tlsHost = initialHost;
+      try {
+        tlsHost = new URL(finalUrl).hostname.toLowerCase();
+      } catch {
+        tlsHost = initialHost;
+      }
+      tlsObs = await dnsTls.inspectTls(tlsHost);
+    }
 
     return {
       observation: {
@@ -532,6 +540,7 @@ export async function fetchWebsiteSafely(
   }
 
   if (status >= 400) {
+    const isWafOrRateLimitBlock = status === 403 || status === 429;
     await getOutcome.response.body?.cancel().catch(() => undefined);
     return {
       observation: {
@@ -543,11 +552,13 @@ export async function fetchWebsiteSafely(
         fetchMs: Date.now() - startMs,
         truncatedBody: false,
         failureCategory: 'http_4xx',
-        errorMessage: `Target returned HTTP ${status}`,
+        errorMessage: isWafOrRateLimitBlock
+          ? `Target blocked/rate-limited request with HTTP ${status}`
+          : `Target returned HTTP ${status}`,
         lastModifiedHeader,
         dns: dnsObservation,
         tls: null,
-        isTargetFailure: false,
+        isTargetFailure: isWafOrRateLimitBlock,
       },
       signals: null,
       detectors: null,

@@ -50,11 +50,11 @@ export function normalizeRegistrableDomain(
     return { registrableDomain: null, hostname: null, isDenylisted: false };
   }
 
-  const parsed = parseDomain(candidateUrl, { allowPrivateDomains: false });
+  const parsed = parseDomain(candidateUrl, { allowPrivateDomains: true });
   const hostname = parsed.hostname?.toLowerCase() ?? null;
   const registrable = parsed.domain?.toLowerCase() ?? null;
 
-  if (!hostname || !registrable || !parsed.isIcann) {
+  if (!hostname || !registrable || (!parsed.isIcann && !parsed.isPrivate)) {
     return { registrableDomain: null, hostname, isDenylisted: false };
   }
 

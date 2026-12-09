@@ -204,4 +204,63 @@ describe('Phase 3 MockAgent HTTP fetcher & crt.sh integration', () => {
 
     db.close();
   });
+
+  it('short-circuits HEAD tls_error with TLS inspection and treats HTTP 403/429 WAF blocks as target failures', async () => {
+    const mockAgent = new MockAgent();
+    mockAgent.disableNetConnect();
+
+    const tlsPool = mockAgent.get('https://expired-cert.in');
+    const tlsErr = Object.assign(new Error('certificate has expired'), { code: 'CERT_HAS_EXPIRED' });
+    tlsPool.intercept({ path: '/', method: 'HEAD' }).replyWithError(tlsErr);
+
+    const tlsResult = await fetchWebsiteSafely('https://expired-cert.in/', {
+      denylist: DENYLIST,
+      dnsTlsAdapter: makeStubDns(),
+      sharedDispatcher: mockAgent,
+    });
+    expect(tlsResult.observation.failureCategory).toBe('tls_error');
+    expect(tlsResult.observation.isTargetFailure).toBe(true);
+    expect(tlsResult.observation.tls?.checked).toBe(true);
+
+    const waf403Pool = mockAgent.get('https://waf-blocked.in');
+    waf403Pool.intercept({ path: '/', method: 'HEAD' }).reply(403, '');
+    waf403Pool.intercept({ path: '/', method: 'GET' }).reply(403, 'Forbidden');
+
+    const waf403Result = await fetchWebsiteSafely('https://waf-blocked.in/', {
+      denylist: DENYLIST,
+      dnsTlsAdapter: makeStubDns(),
+      sharedDispatcher: mockAgent,
+    });
+    expect(waf403Result.observation.status).toBe(403);
+    expect(waf403Result.observation.failureCategory).toBe('http_4xx');
+    expect(waf403Result.observation.isTargetFailure).toBe(true);
+
+    const waf429Pool = mockAgent.get('https://rate-limited.in');
+    waf429Pool.intercept({ path: '/', method: 'HEAD' }).reply(429, '');
+    waf429Pool.intercept({ path: '/', method: 'GET' }).reply(429, 'Too Many Requests');
+
+    const waf429Result = await fetchWebsiteSafely('https://rate-limited.in/', {
+      denylist: DENYLIST,
+      dnsTlsAdapter: makeStubDns(),
+      sharedDispatcher: mockAgent,
+    });
+    expect(waf429Result.observation.status).toBe(429);
+    expect(waf429Result.observation.failureCategory).toBe('http_4xx');
+    expect(waf429Result.observation.isTargetFailure).toBe(true);
+
+    const notFoundPool = mockAgent.get('https://missing-page.in');
+    notFoundPool.intercept({ path: '/', method: 'HEAD' }).reply(404, '');
+    notFoundPool.intercept({ path: '/', method: 'GET' }).reply(404, 'Not Found');
+
+    const notFoundResult = await fetchWebsiteSafely('https://missing-page.in/', {
+      denylist: DENYLIST,
+      dnsTlsAdapter: makeStubDns(),
+      sharedDispatcher: mockAgent,
+    });
+    expect(notFoundResult.observation.status).toBe(404);
+    expect(notFoundResult.observation.failureCategory).toBe('http_4xx');
+    expect(notFoundResult.observation.isTargetFailure).toBe(false);
+
+    await mockAgent.close();
+  });
 });
