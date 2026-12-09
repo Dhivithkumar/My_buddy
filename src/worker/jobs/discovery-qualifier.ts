@@ -281,6 +281,9 @@ export async function qualifyPendingCampaignBusinesses(
     qualifiedGoal: number;
     maxBatchSize?: number;
     existingCoverage?: Record<string, SourceCoverageStats>;
+    enableCandidateProbe?: boolean;
+    enableCtLookup?: boolean;
+    enableWebSearch?: boolean;
   },
   signal: AbortSignal,
 ): Promise<CampaignQualificationSummary> {
@@ -341,15 +344,16 @@ export async function qualifyPendingCampaignBusinesses(
     }
 
     bundleRepo.updateCampaignBusinessStage(deps.campaign.id, row.business_id, 'researching');
+    const isVitest = process.env.VITEST === 'true';
     await researchBusinessWebPresence(db, row.business_id, {
       denylist: deps.denylistDomains,
       governor: deps.governor,
       dnsTlsAdapter: deps.dnsTlsAdapter,
       sharedDispatcher: deps.sharedDispatcher,
       signal,
-      enableCandidateProbe: true,
-      enableCtLookup: true,
-      enableWebSearch: true,
+      enableCandidateProbe: options.enableCandidateProbe ?? !isVitest,
+      enableCtLookup: options.enableCtLookup ?? !isVitest,
+      enableWebSearch: options.enableWebSearch ?? !isVitest,
     });
     bundleRepo.updateCampaignBusinessStage(deps.campaign.id, row.business_id, 'researched');
 

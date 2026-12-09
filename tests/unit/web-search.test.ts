@@ -122,24 +122,35 @@ describe('Phase 2 web search discovery helper', () => {
       const businessRepo = new BusinessRepository(db);
       const contactRepo = new ContactPointRepository(db);
 
-      const biz = businessRepo.upsertDiscoveredBusiness({
-        sourceCode: 'osm_overpass',
-        sourceRef: 'node/9901',
-        recordLicence: 'ODbL',
-        displayName: 'Sri Lakshmi Textiles',
-        categoryCode: 'textile',
-        lat: 11.1085,
-        lon: 77.3411,
-        address: { city: 'Tiruppur', countryCode: 'IN' },
-        city: 'Tiruppur',
-        state: 'Tamil Nadu',
-        countryCode: 'IN',
-        phoneRaw: '+91 421 2233445',
-        websiteRaw: null,
-        emailRaw: null,
-        rawPayload: { name: 'Sri Lakshmi Textiles' },
-        denylistDomains: DENYLIST,
-      });
+      businessRepo.ingestCandidatesBatch(
+        [
+          {
+            sourceCode: 'osm_overpass',
+            sourceRef: 'node/9901',
+            recordLicence: 'ODbL',
+            displayName: 'Sri Lakshmi Textiles',
+            categoryCode: 'textile',
+            lat: 11.1085,
+            lon: 77.3411,
+            address: { locality: 'Tiruppur', countryCode: 'IN' },
+            city: 'Tiruppur',
+            state: 'Tamil Nadu',
+            countryCode: 'IN',
+            phoneRaw: '+91 421 2233445',
+            websiteRaw: null,
+            emailRaw: null,
+            notes: null,
+            rawPayload: { name: 'Sri Lakshmi Textiles' },
+          },
+        ],
+        {
+          campaignId: null,
+          denylistDomains: DENYLIST,
+        },
+      );
+      const biz = businessRepo.listBusinesses({ limit: 1 })[0];
+      expect(biz).toBeDefined();
+      const businessId = biz!.id;
 
       const mockAgent = new MockAgent();
       mockAgent.disableNetConnect();
@@ -159,7 +170,7 @@ describe('Phase 2 web search discovery helper', () => {
         </div>
       `;
 
-      const result = await researchBusinessWebPresence(db, biz.businessId, {
+      const result = await researchBusinessWebPresence(db, businessId, {
         denylist: DENYLIST,
         dnsTlsAdapter: makeStubDns(),
         sharedDispatcher: mockAgent,
@@ -173,7 +184,7 @@ describe('Phase 2 web search discovery helper', () => {
       expect(result.overallClassification).toBe('INSUFFICIENT_EVIDENCE');
       expect(result.websitesChecked).toBe(1);
 
-      const contacts = contactRepo.listByBusiness(biz.businessId);
+      const contacts = contactRepo.listByBusiness(businessId);
       const snippetEmail = contacts.find((c) => c.valueNorm === 'desk@lakshmigroup.co.in');
       expect(snippetEmail).toBeDefined();
       expect(snippetEmail?.verificationLevel).toBe('mx_present');
