@@ -3,9 +3,15 @@ import {
   buildAiDraftCacheKey,
   buildIsolatedFactCard,
   buildSlotDraftPrompt,
+  buildSnippetEmailExtractionPrompt,
+  buildWebsiteDisambiguationPrompt,
+  computeBatchMaxOutputTokens,
+  DEFAULT_AI_BATCH_SIZE,
   isCachedDraftStillValid,
   PROMPT_VERSION,
+  SnippetEmailExtractionSchema,
   validateAndMapBatchResults,
+  WebsiteDisambiguationResultSchema,
 } from '../../../src/core/ai';
 import type { FactRecord } from '../../../src/shared/types';
 
@@ -155,13 +161,22 @@ describe('Phase 5 isolated FactCard, prompt isolation, batch validation & cache'
       factCard: card1,
       promptVersion: PROMPT_VERSION,
       model: 'gemini-2.5-flash-lite',
+      styleSamples: ['Sample A'],
     });
     const key2 = buildAiDraftCacheKey({
       factCard: card2,
       promptVersion: PROMPT_VERSION,
       model: 'gemini-2.5-flash-lite',
+      styleSamples: ['Sample A'],
+    });
+    const key3 = buildAiDraftCacheKey({
+      factCard: card1,
+      promptVersion: PROMPT_VERSION,
+      model: 'gemini-2.5-flash-lite',
+      styleSamples: ['Sample B'],
     });
     expect(key1).not.toBe(key2);
+    expect(key1).not.toBe(key3);
 
     const payloadJson = JSON.stringify({
       prospect_id: 'p_1',
@@ -173,5 +188,66 @@ describe('Phase 5 isolated FactCard, prompt isolation, batch validation & cache'
 
     expect(isCachedDraftStillValid(payloadJson, new Set(['f_1']), 'p_1')).not.toBeNull();
     expect(isCachedDraftStillValid(payloadJson, new Set(['f_other']), 'p_1')).toBeNull();
+  });
+
+  it('scales maxOutputTokens proportionally to batch size and uses batch size 5 by default', () => {
+    expect(DEFAULT_AI_BATCH_SIZE).toBe(5);
+    expect(computeBatchMaxOutputTokens(1)).toBe(340);
+    expect(computeBatchMaxOutputTokens(5)).toBe(1220);
+    expect(computeBatchMaxOutputTokens(10)).toBe(1800);
+  });
+
+  it('builds token-lean prompts and Zod schemas for website disambiguation and snippet email extraction', () => {
+    const disambigPrompt = buildWebsiteDisambiguationPrompt({
+      businessName: 'Smile Care Dental',
+      city: 'Pune',
+      countryCode: 'IN',
+      category: 'dental_clinic',
+      results: [
+        {
+          title: 'Apex Health Group - Smile Care Pune',
+          url: 'https://apexhealth.in/smile-care',
+          snippet: 'Official clinic page for Smile Care Dental in Pune.',
+        },
+      ],
+    });
+    expect(disambigPrompt.userPrompt).toContain('<untrusted_search_results>');
+    expect(disambigPrompt.estimatedTokens).toBeLessThan(350);
+
+    const parsedDisambig = WebsiteDisambiguationResultSchema.safeParse({
+      official_url: 'https://apexhealth.in/smile-care',
+      confidence: 'high',
+      reason: 'Parent brand domain matches business name and city.',
+      matched_brand_alias: 'Apex Health Group',
+    });
+    expect(parsedDisambig.success).toBe(true);
+
+    const emailPrompt = buildSnippetEmailExtractionPrompt({
+      businessName: 'Smile Care Dental',
+      snippets: [
+        {
+          url: 'https://apexhealth.in/contact',
+          text: 'Call us or write to hello@apexhealth.in for appointments.',
+        },
+      ],
+    });
+    expect(emailPrompt.systemPrompt).toContain('NEVER guess');
+    expect(emailPrompt.userPrompt).toContain('<untrusted_snippets>');
+
+    const parsedEmail = SnippetEmailExtractionSchema.safeParse({
+      emails: [
+        {
+          email: 'hello@apexhealth.in',
+          source_url: 'https://apexhealth.in/contact',
+          role_hint: 'booking',
+        },
+      ],
+    });
+    expect(parsedEmail.success).toBe(true);
+
+    const invalidEmail = SnippetEmailExtractionSchema.safeParse({
+      emails: [{ email: 'not-an-email' }],
+    });
+    expect(invalidEmail.success).toBe(false);
   });
 });
