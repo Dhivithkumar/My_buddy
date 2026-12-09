@@ -559,8 +559,13 @@ export const CampaignConfigSchema = z
       ),
     categoryCodes: z
       .array(CategoryCodeSchema)
-      .min(1, 'Select at least one category')
+      .min(0)
       .max(MVP_MAX_CAMPAIGN_CATEGORIES, 'MVP campaigns support up to 3 categories per run'),
+    businessName: z
+      .string()
+      .trim()
+      .max(120, 'Business name is too long')
+      .optional(),
     serviceCodes: z
       .array(ServiceCodeSchema)
       .min(1, 'Select at least one active service')
@@ -574,7 +579,17 @@ export const CampaignConfigSchema = z
     minScore: z.number().int().min(0).max(100),
     contactRequirement: ContactRequirementSchema,
   })
-  .strict();
+  .strict()
+  .superRefine((data, ctx) => {
+    const hasBusinessName = Boolean(data.businessName && data.businessName.trim().length > 0);
+    if (!hasBusinessName && data.categoryCodes.length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['categoryCodes'],
+        message: 'Select at least one category or enter a business name',
+      });
+    }
+  });
 
 export type CampaignConfig = z.infer<typeof CampaignConfigSchema>;
 

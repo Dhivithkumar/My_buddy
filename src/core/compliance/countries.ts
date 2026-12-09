@@ -81,6 +81,14 @@ export const COUNTRY_ASSUMPTION_NOTES: Record<string, string> = {
   ZA: 'Requires per-lead manual verification & POPIA Section 69 direct-marketing review before outreach.',
   CA: 'Excluded by default (CASL strict opt-in consent regime). Explicit audited policy override required.',
   DE: 'Excluded by default (UWG §7 strict prior consent regime). Explicit audited policy override required.',
+  FR: 'Excluded by default for automated outreach (CNIL/ePrivacy rules). Discovery is allowed; verify legal basis before outreach.',
+  ES: 'Excluded by default for automated outreach (LSSI/GDPR rules). Discovery is allowed; verify legal basis before outreach.',
+  IT: 'Excluded by default for automated outreach (Garante/GDPR rules). Discovery is allowed; verify legal basis before outreach.',
+  NL: 'Excluded by default for automated outreach (Telecommunicatiewet). Discovery is allowed; verify legal basis before outreach.',
+  JP: 'Requires per-lead manual verification & Act on Regulation of Transmission of Specified Electronic Mail review before outreach.',
+  BR: 'Requires per-lead manual verification & LGPD legal-basis review before outreach.',
+  MX: 'Requires per-lead manual verification & LFPDPPP review before outreach.',
+  CH: 'Requires per-lead manual verification & UCA / FADP review before outreach.',
 };
 
 export interface ComplianceEvaluationInput {
@@ -196,6 +204,33 @@ export function isPersonalSocialContact(input: {
   }
 
   return { blocked: false, reason: null };
+}
+
+/**
+ * Evaluates whether a country is eligible for public business discovery/prospecting.
+ * Discovery is allowed for any valid ISO-3166-1 alpha-2 country code regardless of
+ * outreach sending tier (outreach compliance is enforced separately before sending).
+ */
+export function evaluateCountryDiscoveryEligibility(
+  countryCode: string | null | undefined,
+): {
+  normalizedCountry: string | null;
+  allowedForDiscovery: boolean;
+  reason: string | null;
+} {
+  const normalizedCountry = countryCode ? countryCode.trim().toUpperCase() : '';
+  if (!/^[A-Z]{2}$/.test(normalizedCountry)) {
+    return {
+      normalizedCountry: null,
+      allowedForDiscovery: false,
+      reason: 'A valid 2-letter ISO country code is required for discovery.',
+    };
+  }
+  return {
+    normalizedCountry,
+    allowedForDiscovery: true,
+    reason: null,
+  };
 }
 
 /**

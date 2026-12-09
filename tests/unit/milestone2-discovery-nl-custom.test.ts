@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   buildDefaultPlaybookForCustomCategory,
   buildFoursquareParquetSql,
+  buildOverpassQuery,
   buildOvertureParquetSql,
   buildWikidataBboxSparqlQuery,
   parseDenylistDomains,
@@ -10,6 +11,7 @@ import {
   parseNaturalLanguageSearchQuery,
   parseWikidataSparqlResponse,
 } from '../../src/core';
+import { CampaignConfigSchema } from '../../src/shared/schemas';
 import { openDatabase, type SqliteDatabase } from '../../src/db/client';
 import { runMigrations } from '../../src/db/migrate';
 import { BusinessRepository } from '../../src/db/repo/business-repo';
@@ -425,5 +427,88 @@ describe('Milestone 2: Custom Categories, NL Search, Wikidata, Direct URL Intake
     expect(finalRun.qualifiedMatchedCount).toBe(2);
     expect(finalRun.rawCheckedCount).toBeGreaterThanOrEqual(3);
     expect(finalRun.sourceCoverage.osm_overpass?.qualified).toBe(2);
+  });
+
+  it('supports businessName + city/country in CampaignConfigSchema, NL parser, Overpass, and Wikidata', () => {
+    // 1. Schema allows empty categoryCodes when businessName is provided, and rejects empty both
+    const validByName = CampaignConfigSchema.safeParse({
+      locations: [{ country: 'FR', state: '', city: 'Paris' }],
+      categoryCodes: [],
+      businessName: '  Boulangerie Dupont  ',
+      serviceCodes: ['business_website'],
+      targetCount: 10,
+      websiteFilter: 'all',
+      minScore: 0,
+      contactRequirement: 'any',
+    });
+    expect(validByName.success).toBe(true);
+    if (validByName.success) {
+      expect(validByName.data.businessName).toBe('Boulangerie Dupont');
+    }
+
+    const invalidEmpty = CampaignConfigSchema.safeParse({
+      locations: [{ country: 'FR', state: '', city: 'Paris' }],
+      categoryCodes: [],
+      serviceCodes: ['business_website'],
+      targetCount: 10,
+      websiteFilter: 'all',
+      minScore: 0,
+      contactRequirement: 'any',
+    });
+    expect(invalidEmpty.success).toBe(false);
+
+    // 2. NL parser: business name + city/country, Unicode, countMatch, industryMatch
+    const acme = parseNaturalLanguageSearchQuery('Acme Plumbing in Austin US', ['business_website']);
+    expect(acme.businessName).toBe('Acme Plumbing');
+    expect(acme.city).toBe('Austin');
+    expect(acme.country).toBe('US');
+
+    const paris = parseNaturalLanguageSearchQuery('Boulangerie Dupont Paris France', ['business_website']);
+    expect(paris.businessName).toBe('Boulangerie Dupont');
+    expect(paris.city).toBe('Paris');
+    expect(paris.country).toBe('FR');
+
+    const zurich = parseNaturalLanguageSearchQuery('Café Müller in Zürich Switzerland', ['business_website']);
+    expect(zurich.businessName).toBe('Café Müller');
+    expect(zurich.city).toBe('Zürich');
+    expect(zurich.country).toBe('CH');
+
+    // Unknown foreign city should NOT force country = 'IN'
+    const reykjavik = parseNaturalLanguageSearchQuery('Find 25 bakeries in Reykjavik', ['business_website']);
+    expect(reykjavik.city).toBe('Reykjavik');
+    expect(reykjavik.country).toBe('');
+    expect(reykjavik.targetCount).toBe(25);
+
+    // Street/postal numbers must not be mistaken for targetCount
+    const streetPrompt = parseNaturalLanguageSearchQuery('123 Main Street Bakery in Austin', ['business_website']);
+    expect(streetPrompt.targetCount).toBe(50);
+
+    // Niche names with "in" or "with" must not truncate prematurely
+    const walkIn = parseNaturalLanguageSearchQuery('Find 30 walk in clinics in Austin', ['business_website']);
+    expect(walkIn.industryPhrase.toLowerCase()).toBe('walk in clinics');
+    expect(walkIn.city).toBe('Austin');
+    expect(walkIn.country).toBe('US');
+
+    const salonsWithSpa = parseNaturalLanguageSearchQuery('Find 20 salons with spa in Toronto', ['business_website']);
+    expect(salonsWithSpa.industryPhrase.toLowerCase()).toBe('salons with spa');
+    expect(salonsWithSpa.city).toBe('Toronto');
+    expect(salonsWithSpa.country).toBe('CA');
+
+    // 3. Overpass query with businessName and empty osmTags
+    const overpassByName = buildOverpassQuery(
+      { osmRelationId: null, bbox: { minLat: 48.8, minLon: 2.2, maxLat: 48.9, maxLon: 2.4 } },
+      [],
+      { businessName: 'Café Müller (Test)' },
+    );
+    expect(overpassByName).toContain('["name"~"Café Müller \\(Test\\)",i]');
+    expect(overpassByName).toContain('["brand"~"Café Müller \\(Test\\)",i]');
+
+    // 4. Wikidata SPARQL preserves Unicode keywords and supports multilingual labels
+    const wdQuery = buildWikidataBboxSparqlQuery({
+      bbox: { minLat: 47.3, minLon: 8.4, maxLat: 47.4, maxLon: 8.6 },
+      keywords: ['Café Müller', 'Zürich'],
+    });
+    expect(wdQuery).toContain('café müller|zürich');
+    expect(wdQuery).toContain('[AUTO_LANGUAGE],mul,en');
   });
 });
