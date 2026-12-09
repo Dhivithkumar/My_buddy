@@ -119,4 +119,69 @@ describe('Phase 3 robots.txt & Cheerio HTML signal extraction', () => {
     const merged = mergeHtmlSignals(spaShell, [legacy]);
     expect(merged.copyrightYear).toBe(2018);
   });
+
+  it('splits comma- and semicolon-separated mailto links and extracts JSON-LD Organization/LocalBusiness emails', () => {
+    const html = `
+      <!doctype html>
+      <html>
+        <head>
+          <title>Kovai Dental Care</title>
+          <script type="application/ld+json">
+            {
+              "@context": "https://schema.org",
+              "@graph": [
+                {
+                  "@type": "Organization",
+                  "name": "Kovai Dental Group",
+                  "email": "mailto:info@kovaidental.in"
+                },
+                {
+                  "@type": "Dentist",
+                  "name": "Kovai Dental Clinic",
+                  "email": ["appointments@kovaidental.in", "care@kovaidental.in"]
+                }
+              ]
+            }
+          </script>
+        </head>
+        <body>
+          <main>
+            <a href="mailto:frontdesk@kovaidental.in,billing@kovaidental.in?subject=Hello">Email Us</a>
+            <a href="mailto:urgent@kovaidental.in; records@kovaidental.in">Records</a>
+          </main>
+        </body>
+      </html>
+    `;
+
+    const signals = extractHtmlSignals(html, 'https://kovaidental.in/');
+    expect(signals.mailtoEmails).toEqual([
+      'frontdesk@kovaidental.in',
+      'billing@kovaidental.in',
+      'urgent@kovaidental.in',
+      'records@kovaidental.in',
+    ]);
+    expect(signals.personRoles).toEqual([
+      {
+        personName: null,
+        roleDesignation: 'Organization',
+        email: 'info@kovaidental.in',
+        phone: null,
+        sourceUrl: 'https://kovaidental.in/',
+      },
+      {
+        personName: null,
+        roleDesignation: 'Organization',
+        email: 'appointments@kovaidental.in',
+        phone: null,
+        sourceUrl: 'https://kovaidental.in/',
+      },
+      {
+        personName: null,
+        roleDesignation: 'Organization',
+        email: 'care@kovaidental.in',
+        phone: null,
+        sourceUrl: 'https://kovaidental.in/',
+      },
+    ]);
+  });
 });

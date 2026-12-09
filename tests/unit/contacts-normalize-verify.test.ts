@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   extractContactsFromHtmlSignals,
+  extractContactsFromRawBusiness,
   extractHtmlSignals,
   isContactSendable,
   isContactVerifiedForUi,
@@ -9,6 +10,7 @@ import {
   normalizeWhatsappContact,
   resolveEmailVerificationLevel,
 } from '../../src/core';
+import { normalizeEmailAddresses } from '../../src/core/contacts/normalize';
 
 describe('Phase 3 contact extraction, normalization & 6-level verification', () => {
   it('validates email syntax, rejects static assets, and never synthesizes addresses', () => {
@@ -122,5 +124,63 @@ describe('Phase 3 contact extraction, normalization & 6-level verification', () 
     expect(isContactVerifiedForUi('human_confirmed')).toBe(true);
     expect(isContactVerifiedForUi('domain_exists')).toBe(false);
     expect(isContactVerifiedForUi('syntax_valid')).toBe(false);
+  });
+
+  it('extracts emails arrays from Overture/raw payloads in extractContactsFromRawBusiness', () => {
+    const extracted = extractContactsFromRawBusiness({
+      primaryPhoneRaw: null,
+      primaryPhoneE164: null,
+      emailRaw: 'primary@kovaicare.in',
+      countryCode: 'IN',
+      denylistedSocialUrls: [],
+      rawPayloads: [
+        {
+          payloadJson: JSON.stringify({
+            emails: ['hello@kovaicare.in', 'sales@kovaicare.in', 'invalid-not-email'],
+          }),
+        },
+        {
+          payloadJson: JSON.stringify({
+            tags: {
+              'contact:email': 'desk@kovaicare.in',
+              emails: ['support@kovaicare.in', 'HELLO@kovaicare.in'],
+            },
+            emails: ['billing@kovaicare.in'],
+          }),
+        },
+      ],
+    });
+
+    const emailNorms = extracted.filter((c) => c.type === 'email').map((c) => c.valueNorm);
+    expect(emailNorms).toEqual([
+      'primary@kovaicare.in',
+      'hello@kovaicare.in',
+      'sales@kovaicare.in',
+      'desk@kovaicare.in',
+      'support@kovaicare.in',
+      'billing@kovaicare.in',
+    ]);
+  });
+
+  it('splits and normalizes comma- and semicolon-separated mailto email strings', () => {
+    const single = normalizeEmailAddress('mailto:sales@kovaicare.in,support@kovaicare.in?subject=Quote');
+    expect(single.valid).toBe(true);
+    expect(single.emailNorm).toBe('sales@kovaicare.in');
+
+    const multiComma = normalizeEmailAddresses(
+      'mailto:sales@kovaicare.in, support@kovaicare.in?subject=Quote',
+    );
+    expect(multiComma.map((r) => r.emailNorm)).toEqual([
+      'sales@kovaicare.in',
+      'support@kovaicare.in',
+    ]);
+
+    const multiSemicolon = normalizeEmailAddresses(
+      'mailto:one@kovaicare.in; two@kovaicare.in ; logo@2x.png ; ONE@kovaicare.in',
+    );
+    expect(multiSemicolon.map((r) => r.emailNorm)).toEqual([
+      'one@kovaicare.in',
+      'two@kovaicare.in',
+    ]);
   });
 });

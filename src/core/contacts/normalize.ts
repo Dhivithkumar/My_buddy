@@ -15,13 +15,8 @@ export interface NormalizedEmailResult {
   reason?: string;
 }
 
-/**
- * Normalizes and validates an email address against a safe RFC 5322 subset and
- * public suffix domain validation. Rejects static asset strings (e.g. icon@2x.png)
- * and never invents or guesses email addresses.
- */
-export function normalizeEmailAddress(rawInput: string | null | undefined): NormalizedEmailResult {
-  const raw = rawInput?.trim() ?? '';
+function normalizeSingleEmail(rawInput: string): NormalizedEmailResult {
+  const raw = rawInput.trim();
   if (!raw) {
     return { valid: false, email: '', emailNorm: null, domain: null, reason: 'Empty email' };
   }
@@ -78,6 +73,55 @@ export function normalizeEmailAddress(rawInput: string | null | undefined): Norm
     emailNorm: lower,
     domain: parsedDomain.hostname?.toLowerCase() ?? domainPart,
   };
+}
+
+/**
+ * Splits comma- or semicolon-separated email strings (including multi-recipient mailto links)
+ * and returns all valid normalized email addresses, deduplicated by normalized value.
+ */
+export function normalizeEmailAddresses(rawInput: string | null | undefined): NormalizedEmailResult[] {
+  const raw = rawInput?.trim() ?? '';
+  if (!raw) {
+    return [];
+  }
+
+  const stripped = raw.replace(/^mailto:/i, '').split('?')[0]?.trim() ?? '';
+  if (!stripped) {
+    return [];
+  }
+
+  const seen = new Set<string>();
+  const results: NormalizedEmailResult[] = [];
+  for (const part of stripped.split(/[,;]+/)) {
+    const normalized = normalizeSingleEmail(part);
+    if (normalized.valid && normalized.emailNorm && !seen.has(normalized.emailNorm)) {
+      seen.add(normalized.emailNorm);
+      results.push(normalized);
+    }
+  }
+  return results;
+}
+
+/**
+ * Normalizes and validates an email address against a safe RFC 5322 subset and
+ * public suffix domain validation. Rejects static asset strings (e.g. icon@2x.png)
+ * and never invents or guesses email addresses.
+ */
+export function normalizeEmailAddress(rawInput: string | null | undefined): NormalizedEmailResult {
+  const raw = rawInput?.trim() ?? '';
+  if (!raw) {
+    return { valid: false, email: '', emailNorm: null, domain: null, reason: 'Empty email' };
+  }
+
+  const stripped = raw.replace(/^mailto:/i, '').split('?')[0]?.trim() ?? '';
+  if (stripped.includes(',') || stripped.includes(';')) {
+    const candidates = normalizeEmailAddresses(raw);
+    if (candidates.length > 0) {
+      return candidates[0]!;
+    }
+  }
+
+  return normalizeSingleEmail(raw);
 }
 
 export function normalizeContactPhone(

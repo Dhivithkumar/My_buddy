@@ -1,7 +1,7 @@
 import type { ContactPointType, HtmlSignals, WebsiteClassification } from '../webintel/types';
 import {
   normalizeContactPhone,
-  normalizeEmailAddress,
+  normalizeEmailAddresses,
   normalizeSocialOrContactUrl,
   normalizeWhatsappContact,
 } from './normalize';
@@ -59,18 +59,19 @@ export function extractContactsFromHtmlSignals(
   // Associate explicit owner/role contacts discovered in JSON-LD or team cards first
   for (const personRole of signals.personRoles ?? []) {
     if (personRole.email) {
-      const norm = normalizeEmailAddress(personRole.email);
-      if (norm.valid && norm.emailNorm) {
-        addIfMissing(map, {
-          type: 'email',
-          value: norm.email,
-          valueNorm: norm.emailNorm,
-          fromOfficialWebsite,
-          emailDomain: norm.domain,
-          personName: personRole.personName ?? null,
-          roleDesignation: personRole.roleDesignation ?? null,
-          sourceUrl: personRole.sourceUrl || defaultSourceUrl,
-        });
+      for (const norm of normalizeEmailAddresses(personRole.email)) {
+        if (norm.valid && norm.emailNorm) {
+          addIfMissing(map, {
+            type: 'email',
+            value: norm.email,
+            valueNorm: norm.emailNorm,
+            fromOfficialWebsite,
+            emailDomain: norm.domain,
+            personName: personRole.personName ?? null,
+            roleDesignation: personRole.roleDesignation ?? null,
+            sourceUrl: personRole.sourceUrl || defaultSourceUrl,
+          });
+        }
       }
     }
     if (personRole.phone) {
@@ -91,16 +92,17 @@ export function extractContactsFromHtmlSignals(
   }
 
   for (const rawEmail of [...signals.mailtoEmails, ...signals.textEmails]) {
-    const norm = normalizeEmailAddress(rawEmail);
-    if (norm.valid && norm.emailNorm) {
-      addIfMissing(map, {
-        type: 'email',
-        value: norm.email,
-        valueNorm: norm.emailNorm,
-        fromOfficialWebsite,
-        emailDomain: norm.domain,
-        sourceUrl: defaultSourceUrl,
-      });
+    for (const norm of normalizeEmailAddresses(rawEmail)) {
+      if (norm.valid && norm.emailNorm) {
+        addIfMissing(map, {
+          type: 'email',
+          value: norm.email,
+          valueNorm: norm.emailNorm,
+          fromOfficialWebsite,
+          emailDomain: norm.domain,
+          sourceUrl: defaultSourceUrl,
+        });
+      }
     }
   }
 
@@ -190,9 +192,20 @@ export function extractContactsFromRawBusiness(input: {
         const v = tags[k];
         if (typeof v === 'string') phonesToTry.push(v);
       }
-      for (const k of ['email', 'contact:email']) {
+      for (const k of ['email', 'contact:email', 'emails']) {
         const v = tags[k];
-        if (typeof v === 'string') emailsToTry.push(v);
+        if (typeof v === 'string') {
+          emailsToTry.push(v);
+        } else if (Array.isArray(v)) {
+          for (const item of v) {
+            if (typeof item === 'string') emailsToTry.push(item);
+          }
+        }
+      }
+      if (tags !== payload && Array.isArray(payload.emails)) {
+        for (const item of payload.emails) {
+          if (typeof item === 'string') emailsToTry.push(item);
+        }
       }
       for (const k of ['contact:whatsapp', 'whatsapp']) {
         const v = tags[k];
@@ -227,15 +240,16 @@ export function extractContactsFromRawBusiness(input: {
   }
 
   for (const rawEmail of emailsToTry) {
-    const norm = normalizeEmailAddress(rawEmail);
-    if (norm.valid && norm.emailNorm) {
-      addIfMissing(map, {
-        type: 'email',
-        value: norm.email,
-        valueNorm: norm.emailNorm,
-        fromOfficialWebsite: false,
-        emailDomain: norm.domain,
-      });
+    for (const norm of normalizeEmailAddresses(rawEmail)) {
+      if (norm.valid && norm.emailNorm) {
+        addIfMissing(map, {
+          type: 'email',
+          value: norm.email,
+          valueNorm: norm.emailNorm,
+          fromOfficialWebsite: false,
+          emailDomain: norm.domain,
+        });
+      }
     }
   }
 

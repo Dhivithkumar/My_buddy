@@ -182,8 +182,24 @@ function collectJsonLdNodes(node: unknown, results: PersonRoleSignal[], pageUrl:
   if (record.contactPoint) extractPersonEntry(record.contactPoint, 'Contact Desk');
 
   const typeVal = record['@type'];
-  if (typeVal === 'Person' || (Array.isArray(typeVal) && typeVal.includes('Person'))) {
+  const isPerson =
+    typeVal === 'Person' || (Array.isArray(typeVal) && typeVal.includes('Person'));
+  if (isPerson) {
     extractPersonEntry(record, 'Key Contact');
+  } else if (typeVal && record.email) {
+    const emailValues = Array.isArray(record.email) ? record.email : [record.email];
+    for (const rawVal of emailValues) {
+      if (typeof rawVal !== 'string') continue;
+      const email = cleanSpace(rawVal.replace(/^mailto:/i, '').split('?')[0] ?? '');
+      if (!email) continue;
+      results.push({
+        personName: null,
+        roleDesignation: 'Organization',
+        email,
+        phone: null,
+        sourceUrl: pageUrl,
+      });
+    }
   }
 }
 

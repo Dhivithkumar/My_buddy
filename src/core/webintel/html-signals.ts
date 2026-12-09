@@ -177,8 +177,11 @@ export function extractHtmlSignals(
     const lower = rawHref.toLowerCase();
 
     if (lower.startsWith('mailto:')) {
-      const addr = rawHref.slice(7).split('?')[0]?.trim() ?? '';
-      if (addr) mailtoEmails.push(addr);
+      const addrPart = rawHref.slice(7).split('?')[0] ?? '';
+      for (const part of addrPart.split(/[,;]+/)) {
+        const addr = part.trim();
+        if (addr) mailtoEmails.push(addr);
+      }
       return;
     }
 
