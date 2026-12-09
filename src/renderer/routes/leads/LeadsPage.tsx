@@ -23,6 +23,7 @@ interface LeadsPageProps {
 const PAGE_SIZE = 30;
 
 const QUICK_FILTER_CHIPS: Array<{ id: LeadsQuickFilter | 'all'; label: string }> = [
+  { id: 'no_website_with_email', label: 'No Website + Email' },
   { id: 'all', label: 'All Leads' },
   { id: 'best_opportunities', label: 'Best Opportunities' },
   { id: 'no_website', label: 'No Website' },
@@ -54,7 +55,7 @@ export function LeadsPage({
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
   const [showDuplicates, setShowDuplicates] = useState(false);
   const [quickFilter, setQuickFilter] = useState<LeadsQuickFilter | 'all'>(
-    initialQuickFilter ?? 'all',
+    initialQuickFilter ?? 'no_website_with_email',
   );
   const [search, setSearch] = useState('');
   const [campaignId, setCampaignId] = useState(initialCampaignId ?? '');
@@ -69,9 +70,10 @@ export function LeadsPage({
     categoryCode: 'restaurant',
     city: '',
     state: '',
-    country: 'IN',
+    country: '',
     address: '',
     phone: '',
+    email: '',
     website: '',
     notes: '',
   });
@@ -148,6 +150,7 @@ export function LeadsPage({
         country: manualForm.country || undefined,
         address: manualForm.address || undefined,
         phone: manualForm.phone || undefined,
+        email: manualForm.email || undefined,
         website: manualForm.website || undefined,
         notes: manualForm.notes || undefined,
       }),
@@ -403,6 +406,11 @@ export function LeadsPage({
                     )}
                     <StatusBadge label={`Stage: ${item.stage ?? b.status}`} tone="neutral" />
                   </div>
+                  {item.websiteUrl && (
+                    <div className="truncate font-mono text-[11px] text-sky-300" title={item.websiteUrl}>
+                      {item.websiteUrl}
+                    </div>
+                  )}
 
                   <div className="rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2">
                     <div className="text-[11px] text-slate-400">Why they may need help</div>
@@ -501,6 +509,11 @@ export function LeadsPage({
                         <StatusBadge label={siteChip.label} tone={siteChip.tone} />
                       ) : (
                         <span className="text-slate-500">Unchecked</span>
+                      )}
+                      {item.websiteUrl && (
+                        <div className="mt-1 max-w-[180px] truncate font-mono text-[11px] text-sky-300" title={item.websiteUrl}>
+                          {item.websiteUrl}
+                        </div>
                       )}
                     </td>
                     <td className="px-3 py-2.5 font-mono text-slate-200">
@@ -607,18 +620,25 @@ export function LeadsPage({
                 />
                 <input
                   type="text"
-                  placeholder="Country (IN)"
+                  placeholder="Country (e.g. US, GB, IN)"
                   value={manualForm.country}
-                  onChange={(e) => setManualForm({ ...manualForm, country: e.target.value })}
+                  onChange={(e) => setManualForm({ ...manualForm, country: e.target.value.toUpperCase() })}
                   className="rounded border border-slate-700 bg-slate-900 px-3 py-2 text-white"
                 />
               </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <input
                   type="text"
-                  placeholder="Phone (+91 ...)"
+                  placeholder="Phone (optional)"
                   value={manualForm.phone}
                   onChange={(e) => setManualForm({ ...manualForm, phone: e.target.value })}
+                  className="rounded border border-slate-700 bg-slate-900 px-3 py-2 text-white"
+                />
+                <input
+                  type="email"
+                  placeholder="Email (optional)"
+                  value={manualForm.email}
+                  onChange={(e) => setManualForm({ ...manualForm, email: e.target.value })}
                   className="rounded border border-slate-700 bg-slate-900 px-3 py-2 text-white"
                 />
                 <input

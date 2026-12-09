@@ -735,13 +735,29 @@ export function OutreachIntegrationsPanel({
               type="text"
               value={countriesInput}
               onChange={(e) => setCountriesInput(e.target.value)}
-              placeholder="IN"
+              placeholder="IN, US, GB, CA, AU, DE"
               className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
             />
           </label>
         </div>
 
-        <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              const existing = countriesInput
+                .split(/[,\s]+/)
+                .map((c) => c.trim().toUpperCase())
+                .filter(Boolean);
+              const merged = Array.from(
+                new Set([...existing, 'IN', 'US', 'GB', 'CA', 'AU', 'DE', 'FR', 'AE', 'SG']),
+              );
+              setCountriesInput(merged.join(', '));
+            }}
+            className="rounded border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-200 hover:bg-emerald-500/20"
+          >
+            + Allow Common International Markets (US, GB, CA, AU, DE, FR, AE, SG)
+          </button>
           <button
             type="submit"
             disabled={saveLimitsMutation.isPending}

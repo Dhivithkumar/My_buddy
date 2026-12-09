@@ -28,7 +28,7 @@ export function BusinessesListPage({
   const [categoryCode, setCategoryCode] = useState('');
   const [websiteClassFilter, setWebsiteClassFilter] = useState<SharedWebsiteClassification | ''>('');
   const [contactQualityFilter, setContactQualityFilter] = useState<
-    'sendable_email' | 'phone_only' | 'social_only' | 'none' | ''
+    'sendable_email' | 'has_email' | 'phone_only' | 'social_only' | 'none' | ''
   >('');
   const [oppOrServiceFilter, setOppOrServiceFilter] = useState('');
   const [minScore, setMinScore] = useState('');
@@ -265,7 +265,7 @@ export function BusinessesListPage({
             value={contactQualityFilter}
             onChange={(e) => {
               setContactQualityFilter(
-                e.target.value as 'sendable_email' | 'phone_only' | 'social_only' | 'none' | '',
+                e.target.value as 'sendable_email' | 'has_email' | 'phone_only' | 'social_only' | 'none' | '',
               );
               setPageIndex(0);
             }}
@@ -273,6 +273,7 @@ export function BusinessesListPage({
           >
             <option value="">All Contact Tiers</option>
             <option value="sendable_email">Sendable Verified Email</option>
+            <option value="has_email">Has Any Email (incl. No-Website)</option>
             <option value="phone_only">Phone / WhatsApp Only</option>
             <option value="social_only">Social Contact Only</option>
             <option value="none">No Usable Contact</option>
@@ -454,6 +455,11 @@ export function BusinessesListPage({
                           <StatusBadge label={siteChip.label} tone={siteChip.tone} />
                         ) : (
                           <StatusBadge label="Unchecked" tone="neutral" />
+                        )}
+                        {item.websiteUrl && (
+                          <div className="mt-1 max-w-[180px] truncate font-mono text-[11px] text-sky-300" title={item.websiteUrl}>
+                            {item.websiteUrl}
+                          </div>
                         )}
                       </td>
                       <td className="px-3 py-3 text-xs">
@@ -640,12 +646,19 @@ export function BusinessesListPage({
                 onChange={(e) => setManualForm({ ...manualForm, address: e.target.value })}
                 className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
               />
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <input
                   type="text"
-                  placeholder="Phone (e.g. +91 421 ...)"
+                  placeholder="Phone (optional)"
                   value={manualForm.phone}
                   onChange={(e) => setManualForm({ ...manualForm, phone: e.target.value })}
+                  className="rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+                />
+                <input
+                  type="email"
+                  placeholder="Email (optional)"
+                  value={manualForm.email}
+                  onChange={(e) => setManualForm({ ...manualForm, email: e.target.value })}
                   className="rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
                 />
                 <input
