@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { ParsedNaturalSearchQuery } from '../core/discovery/nl-query-parser';
 import type { CsvRowValidationError } from '../core/discovery/csv';
 import type { AreaResolution } from '../core/discovery/area';
@@ -394,6 +395,7 @@ export const IPC_CHANNELS = {
   PRESETS_LIST: 'buddy:presets:list',
   PRESETS_SAVE: 'buddy:presets:save',
   PRESETS_DELETE: 'buddy:presets:delete',
+  SEARCH_QUICK_LOOKUP: 'buddy:search:quick-lookup',
 
   // Milestone 4: Mode 3 Auto-Send, Follow-Up Sequences & Emergency Pause Switch
   OUTREACH_GET_GLOBAL_PAUSE: 'buddy:outreach:get-global-pause',
@@ -430,6 +432,38 @@ export interface AreaResolveResponse {
 export interface DiscoveryStatusResponse {
   run: DiscoveryRunRecord | null;
   events: CampaignEventRecord[];
+}
+
+export const QuickLookupInputSchema = z
+  .object({
+    businessName: z.string().trim().min(1, 'Business name is required').max(120),
+    city: z.string().trim().min(1, 'City is required').max(80),
+    country: z
+      .string()
+      .trim()
+      .length(2, 'Country must be a 2-letter ISO code')
+      .transform((val) => val.toUpperCase()),
+  })
+  .strict();
+
+export type QuickLookupInput = z.input<typeof QuickLookupInputSchema>;
+export type ParsedQuickLookupInput = z.output<typeof QuickLookupInputSchema>;
+
+export function parseQuickLookupInput(rawInput: unknown): ParsedQuickLookupInput {
+  const result = QuickLookupInputSchema.safeParse(rawInput);
+  if (!result.success) {
+    const issue = result.error.issues[0];
+    const pathText = issue?.path.length ? `${issue.path.join('.')}: ` : '';
+    throw new Error(
+      `Invalid IPC payload for search.quickLookup: ${pathText}${issue?.message ?? 'validation failed'}`,
+    );
+  }
+  return result.data;
+}
+
+export interface QuickLookupResponse {
+  campaignId: string;
+  jobId: string;
 }
 
 export interface BuddyApi {
@@ -519,6 +553,7 @@ export interface BuddyApi {
     listPresets: () => Promise<SearchPresetRecord[]>;
     savePreset: (input: SaveSearchPresetInput) => Promise<SearchPresetRecord>;
     deletePreset: (id: string) => Promise<{ deleted: boolean }>;
+    quickLookup: (input: QuickLookupInput) => Promise<QuickLookupResponse>;
   };
   businesses: {
     list: (input?: ListBusinessesInput) => Promise<BusinessRecord[]>;

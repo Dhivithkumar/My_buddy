@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
-import { IPC_CHANNELS, type BuddyApi } from '../shared/ipc-contract';
+import { IPC_CHANNELS, type BuddyApi, type QuickLookupInput } from '../shared/ipc-contract';
 import type {
   AddManualNoteInput,
   AddSuppressionInput,
@@ -286,6 +286,8 @@ const buddyApi: BuddyApi = {
     savePreset: (input: SaveSearchPresetInput) =>
       ipcRenderer.invoke(IPC_CHANNELS.PRESETS_SAVE, input),
     deletePreset: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.PRESETS_DELETE, { id }),
+    quickLookup: (input: QuickLookupInput) =>
+      ipcRenderer.invoke(IPC_CHANNELS.SEARCH_QUICK_LOOKUP, input),
   },
   businesses: {
     list: (input?: ListBusinessesInput) =>
