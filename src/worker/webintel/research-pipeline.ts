@@ -246,13 +246,13 @@ export async function researchBusinessWebPresence(
           if (aiEmailParsed?.success) {
             const seenNorms = new Set(mergedSnippetEmails.map((e) => e.emailNorm));
             for (const item of aiEmailParsed.data.emails) {
-              const normalizedList = normalizeEmailAddresses([item.email]);
+              const normalizedList = normalizeEmailAddresses(item.email);
               for (const norm of normalizedList) {
-                if (!seenNorms.has(norm.normalized)) {
-                  seenNorms.add(norm.normalized);
+                if (norm.emailNorm && norm.domain && !seenNorms.has(norm.emailNorm)) {
+                  seenNorms.add(norm.emailNorm);
                   mergedSnippetEmails.push({
                     email: item.email.trim(),
-                    emailNorm: norm.normalized,
+                    emailNorm: norm.emailNorm,
                     domain: norm.domain,
                     sourceUrl: item.source_url ?? 'search_snippet',
                   });
@@ -312,11 +312,14 @@ export async function researchBusinessWebPresence(
           aiDisambigParsed.data.official_url &&
           aiDisambigParsed.data.confidence !== 'low'
         ) {
-          const normalizedUrl = normalizeWebsiteUrl(aiDisambigParsed.data.official_url);
-          if (normalizedUrl && !options.denylist.has(normalizedUrl.domain)) {
+          const normalizedUrl = normalizeWebsiteUrl(
+            aiDisambigParsed.data.official_url,
+            options.denylist,
+          );
+          if (normalizedUrl && !normalizedUrl.isDenylisted && normalizedUrl.registrableDomain) {
             aiPromotedUrl = {
               url: normalizedUrl.normalizedUrl,
-              domain: normalizedUrl.domain,
+              domain: normalizedUrl.registrableDomain,
               isHighConfidence: aiDisambigParsed.data.confidence === 'high',
             };
           }
@@ -339,7 +342,7 @@ export async function researchBusinessWebPresence(
         allCandidates.set(aiPromotedUrl.domain, {
           url: aiPromotedUrl.url,
           domain: aiPromotedUrl.domain,
-          sourceOrigin: 'web_search',
+          sourceOrigin: aiPromotedUrl.isHighConfidence ? 'discovery_raw' : 'candidate_probe',
           sourceDetail: 'Web search (ai_disambiguated)',
           osmEmailDomains: candidateCollection.osmEmailDomains,
         });
@@ -354,7 +357,7 @@ export async function researchBusinessWebPresence(
         allCandidates.set(candidate.domain, {
           url: candidate.url,
           domain: candidate.domain,
-          sourceOrigin: 'web_search',
+          sourceOrigin: candidate.isStrongCandidate ? 'discovery_raw' : 'candidate_probe',
           sourceDetail: `Web search (${candidate.strongMatchReasons.join(', ') || 'organic'})`,
           osmEmailDomains: candidateCollection.osmEmailDomains,
         });

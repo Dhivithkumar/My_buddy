@@ -387,13 +387,13 @@ describe('Phase 2 web search discovery helper', () => {
         email: 'hello@kovairoasters.com',
         emailNorm: 'hello@kovairoasters.com',
         domain: 'kovairoasters.com',
-        sourceUrl: 'https://www.facebook.com/KovaiRoasters/',
+        sourceUrl: 'https://www.facebook.com/KovaiRoasters',
       },
       {
         email: 'desk@onlyemail.org',
         emailNorm: 'desk@onlyemail.org',
         domain: 'onlyemail.org',
-        sourceUrl: 'https://www.instagram.com/otherbrand/',
+        sourceUrl: 'https://www.instagram.com/otherbrand',
       },
     ]);
   });
